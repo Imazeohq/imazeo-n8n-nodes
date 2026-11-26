@@ -35,42 +35,60 @@ const cases = [
 	[
 		'record IDs are visible for conversion save and artifact operations',
 		() => {
-			const fields = features.featureProperties.filter(field => field.name === 'recordId');
-			for (const [resource, operation] of [['conversion', 'save'], ['artifact', 'get'], ['artifact', 'download'], ['artifact', 'delete']]) {
-				assertEqual(fields.some(field => NodeHelpers.displayParameter({ resource, operation }, field)), true);
+			const fields = features.featureProperties.filter((field) => field.name === 'recordId');
+			for (const [resource, operation] of [
+				['conversion', 'save'],
+				['artifact', 'get'],
+				['artifact', 'download'],
+				['artifact', 'delete'],
+			]) {
+				assertEqual(
+					fields.some((field) => NodeHelpers.displayParameter({ resource, operation }, field)),
+					true,
+				);
 			}
-			assertEqual(fields.some(field => NodeHelpers.displayParameter({ resource: 'artifact', operation: 'save' }, field)), false);
+			assertEqual(
+				fields.some((field) =>
+					NodeHelpers.displayParameter({ resource: 'artifact', operation: 'save' }, field),
+				),
+				false,
+			);
 		},
 	],
 	[
 		'conversion request keeps quote, idempotency, upload bytes and false options',
 		async () => {
-			const requests = [];
-			const params = {
-				conversionEngine: 'xlsx',
-				featureBinaryProperty: 'data',
-				featureQuery: '{"showGridLines":false}',
-				idempotencyKey: 'c37368a9-ed6f-4a78-9fb0-bb577368bde9',
-				quoteId: 'b90144bd-1ef3-49db-84fc-28de61bb1e99',
-			};
-			const ctx = mockContext(params, requests);
-			const result = await features.executeFeature.call(
-				ctx,
-				'conversion',
-				'create',
-				0,
-				'https://api.imazeo.com',
-				'project',
-			);
-			assertEqual(requests.length, 1);
-			assertEqual(requests[0].url, 'https://api.imazeo.com/v1/projects/project/conversions/xlsx');
-			assertEqual(requests[0].headers['Idempotency-Key'], params.idempotencyKey);
-			assertEqual(requests[0].headers['X-Quote-ID'], params.quoteId);
-			assertEqual(requests[0].headers['X-Upload-Length'], 3);
-			assertEqual(requests[0].qs.showGridLines, false);
-			assertEqual(requests[0].disableFollowRedirect, true);
-			assertEqual(await requests[0].body.get('file').text(), 'abc');
-			assertEqual(result[0].json.data.id, 'record');
+			for (const engine of ['docx', 'xlsx']) {
+				const requests = [];
+				const params = {
+					conversionEngine: engine,
+					featureBinaryProperty: 'data',
+					featureQuery: engine === 'docx' ? '{"renderHeaders":false}' : '{"showGridLines":false}',
+					idempotencyKey: 'c37368a9-ed6f-4a78-9fb0-bb577368bde9',
+					quoteId: 'b90144bd-1ef3-49db-84fc-28de61bb1e99',
+				};
+				const ctx = mockContext(params, requests);
+				const result = await features.executeFeature.call(
+					ctx,
+					'conversion',
+					'create',
+					0,
+					'https://api.imazeo.com',
+					'project',
+				);
+				assertEqual(requests.length, 1);
+				assertEqual(
+					requests[0].url,
+					'https://api.imazeo.com/v1/projects/project/conversions/' + engine,
+				);
+				assertEqual(requests[0].headers['Idempotency-Key'], params.idempotencyKey);
+				assertEqual(requests[0].headers['X-Quote-ID'], params.quoteId);
+				assertEqual(requests[0].headers['X-Upload-Length'], 3);
+				assertEqual(requests[0].qs[engine === 'docx' ? 'renderHeaders' : 'showGridLines'], false);
+				assertEqual(requests[0].disableFollowRedirect, true);
+				assertEqual(await requests[0].body.get('file').text(), 'abc');
+				assertEqual(result[0].json.data.id, 'record');
+			}
 		},
 	],
 	[

@@ -334,7 +334,7 @@ export async function executeFeature(
 					'Conversion creation requires an idempotency key and quote ID',
 					{ itemIndex: i },
 				);
-			if (engine !== 'docx') parts.push(engine);
+			parts.push(engine);
 			if (engine === 'website') payload = { url: this.getNodeParameter('websiteUrl', i) as string };
 			else payload = await fileForm.call(this, i, headers);
 		} else if (operation === 'list')

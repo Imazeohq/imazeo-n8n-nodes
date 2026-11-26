@@ -40,6 +40,9 @@ Binary inputs and outputs use n8n binary properties. Multi-page PDF renders that
 
 ## Conversion workflow
 
+DOCX creation uses `POST /v1/projects/{projectId}/conversions/docx`. All engines
+use their explicit creation path; the bare conversion path only lists jobs.
+
 1. Use **Credit → Quote** with Request Body
    `{"kind":"website.capture","units":1}`.
 2. Use **Conversion → Create**, choose **Website**, and enter a public HTTP(S)
