@@ -58,6 +58,7 @@ export class Imazeo implements INodeType {
 					{ name: 'Output', value: 'output' },
 					{ name: 'PDF', value: 'pdf' },
 					{ name: 'Processing Operation', value: 'processing' },
+					{ name: 'Project', value: 'project' },
 					{ name: 'QR Code', value: 'qr' },
 					{ name: 'Saved Artifact', value: 'artifact' },
 					{ name: 'Transform', value: 'transform' },
@@ -208,7 +209,7 @@ export class Imazeo implements INodeType {
 					{
 						name: 'Merge',
 						value: 'merge',
-						action: 'Merge pd fs',
+						action: 'Merge PDF files',
 						description: 'Merge multiple PDF binaries in order',
 					},
 					{
@@ -780,7 +781,7 @@ export class Imazeo implements INodeType {
 		const operation = this.getNodeParameter('operation', 0) as string;
 		const credentials = (await this.getCredentials('imazeoApi')) as ImazeoCredentials;
 		const baseUrl = normalizeBaseUrl(credentials.baseUrl);
-		const projectId = await resolveProjectId.call(this);
+		const projectId = resource === 'project' ? '' : await resolveProjectId.call(this);
 
 		for (let i = 0; i < items.length; i++) {
 			try {
@@ -813,9 +814,15 @@ export class Imazeo implements INodeType {
 						returnData,
 					});
 				} else if (
-					['conversion', 'credit', 'dynamicCode', 'output', 'processing', 'artifact'].includes(
-						resource,
-					)
+					[
+						'conversion',
+						'credit',
+						'dynamicCode',
+						'output',
+						'processing',
+						'project',
+						'artifact',
+					].includes(resource)
 				) {
 					returnData.push(
 						...(await executeFeature.call(this, resource, operation, i, baseUrl, projectId)),

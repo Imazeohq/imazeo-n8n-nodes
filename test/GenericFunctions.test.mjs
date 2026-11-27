@@ -1,6 +1,7 @@
 import helpers from '../nodes/Imazeo/GenericFunctions.ts';
 import features from '../nodes/Imazeo/Features.ts';
 import workflow from 'n8n-workflow';
+import manifest from '../package.json' with { type: 'json' };
 const { NodeHelpers } = workflow;
 
 const { buildTransformBody, extensionForContentType, normalizeBaseUrl, pickHeader, projectPath } =
@@ -32,6 +33,29 @@ function assertThrows(fn, pattern) {
 }
 
 const cases = [
+	[
+		'project context uses the configured credential and preserves the result metadata',
+		async () => {
+			const ctx = mockContext({}, []);
+			const data = { projectId: 'project', keyId: 'key' };
+			const meta = { requestId: 'request' };
+			ctx.helpers.httpRequestWithAuthentication = async (credential, request) => {
+				assertEqual(credential, 'imazeoApi');
+				assertEqual(request.method, 'GET');
+				assertEqual(request.url, 'https://api.imazeo.com/v1/api-key/context');
+				return { statusCode: 200, headers: {}, body: { success: true, data, meta } };
+			};
+			const result = await features.executeFeature.call(
+				ctx,
+				'project',
+				'context',
+				0,
+				'https://api.imazeo.com',
+				'',
+			);
+			assertDeepEqual(result, [{ json: { data, meta }, pairedItem: { item: 0 } }]);
+		},
+	],
 	[
 		'record IDs are visible for conversion save and artifact operations',
 		() => {
@@ -84,6 +108,7 @@ const cases = [
 				assertEqual(requests[0].headers['Idempotency-Key'], params.idempotencyKey);
 				assertEqual(requests[0].headers['X-Quote-ID'], params.quoteId);
 				assertEqual(requests[0].headers['X-Upload-Length'], 3);
+				assertEqual(requests[0].headers['User-Agent'], `Imazeo-n8n/${manifest.version}`);
 				assertEqual(requests[0].qs[engine === 'docx' ? 'renderHeaders' : 'showGridLines'], false);
 				assertEqual(requests[0].disableFollowRedirect, true);
 				assertEqual(await requests[0].body.get('file').text(), 'abc');

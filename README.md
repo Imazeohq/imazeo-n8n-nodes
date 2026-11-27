@@ -35,6 +35,7 @@ Create **Imazeo API** credentials in n8n:
 | **Output**               | Get Many, Summary                                                                            |
 | **Credit**               | Quote                                                                                        |
 | **Processing Operation** | Get, Lookup, Result                                                                          |
+| **Project**              | Get Context                                                                                  |
 
 Binary inputs and outputs use n8n binary properties. Multi-page PDF renders that return JSON with base64 pages are expanded into one item per page.
 
