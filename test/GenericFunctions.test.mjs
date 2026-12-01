@@ -215,6 +215,24 @@ const cases = [
 		},
 	],
 	[
+		'output summary exposes query options and sends the requested scope',
+		async () => {
+			const query = features.featureProperties.find((property) => property.name === 'featureQuery');
+			assertEqual(query.displayOptions.show.operation.includes('summary'), true);
+			const requests = [];
+			await features.executeFeature.call(
+				mockContext({ featureQuery: { scope: 'generated' } }, requests),
+				'output',
+				'summary',
+				0,
+				'https://api.imazeo.com',
+				'project',
+			);
+			assertEqual(requests[0].url, 'https://api.imazeo.com/v1/projects/project/outputs/summary');
+			assertDeepEqual(requests[0].qs, { scope: 'generated' });
+		},
+	],
+	[
 		'feature query JSON rejects arrays and null',
 		() => {
 			assertThrows(() => features.parseObject('[]'), /JSON object/);

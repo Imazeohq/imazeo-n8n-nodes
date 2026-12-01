@@ -1,11 +1,11 @@
-# Publishes @imazeo/n8n-nodes-imazeo to npm with provenance (required for n8n verification).
+# Publishes @imazeo/n8n-nodes-imazeo to npm and JSR.
 #
 # Pattern matches other Imazeo SDK publish workflows:
 # - tag push (v*) and optional workflow_dispatch
 #
 # Flow:
 # 1. Locally: npm run release  → bumps version, commits, tags vX.Y.Z, pushes
-# 2. This workflow: lint + build + npm publish --provenance
+# 2. This workflow publishes to npm with provenance and publishes the ESM package to JSR.
 #
 # One-time auth (pick one):
 # A) npm Trusted Publisher (OIDC, preferred — no long-lived secret):
@@ -61,3 +61,25 @@ jobs:
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  publish-jsr:
+    name: Publish to JSR
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+      - name: Prepare JSR package
+        run: node scripts/prepare-jsr.mjs "$RUNNER_TEMP/jsr-package"
+      - name: Check and publish to JSR (OIDC)
+        working-directory: ${{ runner.temp }}/jsr-package
+        run: |
+          npx --yes deno@2.9.6 publish --dry-run --no-lock
+          npx --yes deno@2.9.6 publish --no-lock

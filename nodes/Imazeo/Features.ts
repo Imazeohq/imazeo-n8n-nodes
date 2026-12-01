@@ -252,11 +252,11 @@ export const featureProperties: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['conversion', 'dynamicCode', 'artifact', 'output'],
-				operation: ['create', 'list', 'analytics', 'export'],
+				operation: ['create', 'list', 'analytics', 'export', 'summary'],
 			},
 		},
 		description:
-			'Conversion rendering options, page/limit and resource filters, or days/device/browser/country/bot scan filters',
+			'Conversion rendering options, pagination and filters, output scope (all or generated), or scan filters',
 	},
 	{
 		displayName: 'Idempotency Key',
