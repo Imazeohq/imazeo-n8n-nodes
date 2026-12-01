@@ -14,7 +14,7 @@
 				"resource": "transform",
 				"operation": "create",
 				"sourceMode": "url",
-				"imageUrl": "https://picsum.photos/800",
+				"imageUrl": "https://imazeo.com/examples/assets/field-notebook.png",
 				"mode": "EPHEMERAL",
 				"width": 400,
 				"height": 400,

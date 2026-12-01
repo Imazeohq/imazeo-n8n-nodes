@@ -13,6 +13,7 @@ import {
 	pickHeader,
 	prepareBinaryItem,
 	projectPath,
+	readProjectContext,
 } from './GenericFunctions';
 
 const operations: Record<string, Array<[string, string, string]>> = {
@@ -47,6 +48,7 @@ const operations: Record<string, Array<[string, string, string]>> = {
 		['Summary', 'summary', 'Get project output counts'],
 	],
 	credit: [['Quote', 'quote', 'Get a processing credit quote']],
+	project: [['Get Context', 'context', 'Get API key context']],
 	processing: [
 		['Get', 'get', 'Get operation status'],
 		['Lookup', 'lookup', 'Find an operation by idempotency key'],
@@ -55,6 +57,15 @@ const operations: Record<string, Array<[string, string, string]>> = {
 };
 
 export const featureProperties: INodeProperties[] = [
+	{
+		displayName: 'Operation',
+		name: 'operation',
+		type: 'options',
+		noDataExpression: true,
+		displayOptions: { show: { resource: ['project'] } },
+		options: [{ name: 'Get Context', value: 'context', action: 'Get API key context' }],
+		default: 'context',
+	},
 	{
 		displayName: 'Operation',
 		name: 'operation',
@@ -164,11 +175,15 @@ export const featureProperties: INodeProperties[] = [
 		},
 		description: 'ID returned by the corresponding create or list operation',
 	},
-    {
-        displayName: 'Record ID', name: 'recordId', type: 'string', default: '', required: true,
-        displayOptions: { show: { resource: ['artifact'], operation: ['get', 'download', 'delete'] } },
-        description: 'ID returned by artifact save or list',
-    },
+	{
+		displayName: 'Record ID',
+		name: 'recordId',
+		type: 'string',
+		default: '',
+		required: true,
+		displayOptions: { show: { resource: ['artifact'], operation: ['get', 'download', 'delete'] } },
+		description: 'ID returned by artifact save or list',
+	},
 	{
 		displayName: 'Engine',
 		name: 'conversionEngine',
@@ -237,11 +252,11 @@ export const featureProperties: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['conversion', 'dynamicCode', 'artifact', 'output'],
-				operation: ['create', 'list', 'analytics', 'export'],
+				operation: ['create', 'list', 'analytics', 'export', 'summary'],
 			},
 		},
 		description:
-			'Conversion rendering options, page/limit and resource filters, or days/device/browser/country/bot scan filters',
+			'Conversion rendering options, pagination and filters, output scope (all or generated), or scan filters',
 	},
 	{
 		displayName: 'Idempotency Key',
@@ -315,6 +330,10 @@ export async function executeFeature(
 ): Promise<INodeExecutionData[]> {
 	if (!operations[resource]?.some(([, value]) => value === operation))
 		throw new NodeOperationError(this.getNode(), 'Unknown Imazeo operation', { itemIndex: i });
+	if (resource === 'project') {
+		const context = await readProjectContext.call(this, baseUrl);
+		return [{ json: context, pairedItem: { item: i } }];
+	}
 	const id = this.getNodeParameter('recordId', i, '') as string;
 	const body = parseObject(this.getNodeParameter('featureBody', i, '{}'));
 	const qs = parseObject(this.getNodeParameter('featureQuery', i, '{}'));
@@ -334,7 +353,7 @@ export async function executeFeature(
 					'Conversion creation requires an idempotency key and quote ID',
 					{ itemIndex: i },
 				);
-			if (engine !== 'docx') parts.push(engine);
+			parts.push(engine);
 			if (engine === 'website') payload = { url: this.getNodeParameter('websiteUrl', i) as string };
 			else payload = await fileForm.call(this, i, headers);
 		} else if (operation === 'list')

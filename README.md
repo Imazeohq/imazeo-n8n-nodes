@@ -1,6 +1,8 @@
 # @imazeo/n8n-nodes-imazeo
 
-n8n community node for [Imazeo](https://imazeo.com) — upload and transform images, run PDF tools, and generate QR codes and barcodes via the Imazeo API (`https://api.imazeo.com`).
+Use the Imazeo community node in n8n to transform images, process PDFs, render
+Office documents and public websites, generate QR codes and barcodes, and work
+with project outputs. Operations use Imazeo API v1 and your project's plan and credits.
 
 ## Install
 
@@ -8,7 +10,8 @@ n8n community node for [Imazeo](https://imazeo.com) — upload and transform ima
 2. Enter `@imazeo/n8n-nodes-imazeo`
 3. Restart n8n if prompted
 
-Requires a self-hosted n8n instance with community nodes enabled. Use this node in **server-side** workflows only — never put a project API key in a browser workflow.
+Requires a self-hosted n8n instance with community nodes enabled. Store the
+project key in n8n credentials so you can share workflows without the key.
 
 ## Credentials
 
@@ -16,9 +19,13 @@ Create **Imazeo API** credentials in n8n:
 
 | Field          | Notes                                                                                                                                   |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **API Key**    | Project API key from the [Imazeo Customer portal](https://app.imazeo.com). Sent as `X-API-Key` only (do not also send `Authorization`). |
-| **API Origin** | Default `https://api.imazeo.com` (origin only; do not append `/v1`).                                                                    |
-| **Project ID** | Optional. If empty, the node resolves it with `GET /v1/api-key/context`.                                                                |
+| **API Key**    | Project API key from the [Imazeo customer portal](https://app.imazeo.com/). |
+| **API Origin** | Defaults to `https://api.imazeo.com`. Enter the origin only. |
+| **Project ID** | Optional. Leave it blank to use the project associated with the key. |
+
+To verify your credentials without processing a file, run **Project → Get Context**.
+To create your first file, import the [QR workflow](workflows/01-qr-code.json),
+attach your credentials, and run it. Open the `data` binary output to download the PNG.
 
 ## Resources and operations
 
@@ -35,6 +42,7 @@ Create **Imazeo API** credentials in n8n:
 | **Output**               | Get Many, Summary                                                                            |
 | **Credit**               | Quote                                                                                        |
 | **Processing Operation** | Get, Lookup, Result                                                                          |
+| **Project**              | Get Context                                                                                  |
 
 Binary inputs and outputs use n8n binary properties. Multi-page PDF renders that return JSON with base64 pages are expanded into one item per page.
 
@@ -76,8 +84,10 @@ Saved Artifact → Save takes binary media and Request Body fields `kind`,
 Kinds are `qr`, `barcode`, `pdf_render`, `pdf_merge`, `pdf_extract` and
 `image_transform`. Save completed document/website jobs through Conversion → Save.
 Get Many on artifacts, outputs and dynamic links returns `data` and pagination
-`meta`; set `page` and `limit` explicitly. Filter artifacts with `q`/`kind`,
-outputs with `q`/`type`, and links with `search`/`status`.
+`meta`. Set `page` and `limit` to select a page. Filter artifacts with `q` and
+`kind`, outputs with `q` and `type`, and links with `search` and `status`.
+Use `{"scope":"generated"}` in Query Options on **Output → Get Many** or
+**Output → Summary** to exclude uploaded originals.
 
 Synchronous media operations accept optional Idempotency Key and Quote ID fields.
 Inspect `replayEnabled` on a quote before relying on durable replay. Processing
@@ -97,14 +107,17 @@ After import, attach your **Imazeo API** credentials on each Imazeo node.
 
 ## Errors and rate limits
 
-API failures surface in n8n with the Imazeo error message when available, plus hints for common cases (`401`, `403`, `429`). The node does not auto-retry mutations. If you hit a rate limit, wait and retry; honor `Retry-After` when the API returns it.
+API failures surface in n8n with the Imazeo error message when available, plus
+hints for common cases (`401`, `403`, `429`). For a rate limit, use the delay in
+`Retry-After` when present. For a processing request with an uncertain outcome,
+check the operation or conversion by its original key before you submit again.
 
 ## Documentation
 
-- Product / API docs: [https://imazeo.com/docs/](https://imazeo.com/docs/)
-- Authentication: [https://imazeo.com/docs/authentication/](https://imazeo.com/docs/authentication/)
-- Source: [github.com/Imazeohq/imazeo-n8n-nodes](https://github.com/Imazeohq/imazeo-n8n-nodes)
-- npm: [@imazeo/n8n-nodes-imazeo](https://www.npmjs.com/package/@imazeo/n8n-nodes-imazeo)
+- [Imazeo API documentation](https://imazeo.com/docs/)
+- [Project API keys](https://imazeo.com/docs/authentication/)
+- [n8n community node installation](https://docs.n8n.io/integrations/community-nodes/installation/)
+- [npm package](https://www.npmjs.com/package/@imazeo/n8n-nodes-imazeo)
 
 ## Development
 
@@ -115,6 +128,11 @@ npm run lint
 npm test
 npm run dev
 ```
+
+## Releases
+
+Use the **Publish** workflow for a version tag. It has separate npm and JSR
+jobs, so a failed job can be rerun independently. n8n installs the node from npm.
 
 ## License
 

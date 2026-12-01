@@ -7,6 +7,7 @@ import type {
 	JsonObject,
 } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError } from 'n8n-workflow';
+import { version } from '../../package.json';
 
 export type ImazeoCredentials = {
 	apiKey: string;
@@ -158,7 +159,7 @@ export async function imazeoApiRequest(
 }> {
 	const headers: IDataObject = {
 		Accept: options.encoding === 'arraybuffer' ? '*/*' : 'application/json',
-		'User-Agent': 'Imazeo-n8n/1.0.0',
+		'User-Agent': `Imazeo-n8n/${version}`,
 		...(options.headers ?? {}),
 	};
 
@@ -199,7 +200,14 @@ export async function resolveProjectId(
 	const configured = (credentials.projectId ?? '').trim();
 	if (configured) return configured;
 
-	const response = await imazeoApiRequest.call(this, 'GET', contextPath(credentials.baseUrl), {
+	return (await readProjectContext.call(this, credentials.baseUrl)).data.projectId;
+}
+
+export async function readProjectContext(
+	this: IExecuteFunctions | ILoadOptionsFunctions,
+	baseUrl: string,
+): Promise<{ data: IDataObject & { projectId: string }; meta?: IDataObject }> {
+	const response = await imazeoApiRequest.call(this, 'GET', contextPath(baseUrl), {
 		timeout: 30_000,
 	});
 	const data = (response.body as IDataObject)?.data as IDataObject | undefined;
@@ -210,7 +218,10 @@ export async function resolveProjectId(
 			'Could not resolve project ID from API key context. Set Project ID in credentials.',
 		);
 	}
-	return projectId;
+	return {
+		data: { ...data, projectId },
+		meta: (response.body as IDataObject).meta as IDataObject | undefined,
+	};
 }
 
 function mapImazeoError(
