@@ -1,6 +1,6 @@
 {
 	"name": "@imazeo/n8n-nodes-imazeo",
-	"version": "1.1.1",
+	"version": "1.1.2",
 	"description": "n8n community node for Imazeo image transforms, PDF tools, document conversions, website capture, static and dynamic QR codes, barcodes, and saved outputs",
 	"license": "MIT",
 	"homepage": "https://imazeo.com",
