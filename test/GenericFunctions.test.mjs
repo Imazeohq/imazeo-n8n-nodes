@@ -1,8 +1,12 @@
 import helpers from '../nodes/Imazeo/GenericFunctions.ts';
 import features from '../nodes/Imazeo/Features.ts';
+import nodeModule from '../nodes/Imazeo/Imazeo.node.ts';
 import workflow from 'n8n-workflow';
 import manifest from '../package.json' with { type: 'json' };
+import codex from '../nodes/Imazeo/Imazeo.node.json' with { type: 'json' };
+import transformExample from '../workflows/02-transform-url.json' with { type: 'json' };
 const { NodeHelpers } = workflow;
+const { Imazeo } = nodeModule;
 
 const { buildTransformBody, extensionForContentType, normalizeBaseUrl, pickHeader, projectPath } =
 	helpers;
@@ -33,6 +37,134 @@ function assertThrows(fn, pattern) {
 }
 
 const cases = [
+	[
+		'Codex and example workflow use the registered node type',
+		() => {
+			assertEqual(codex.node, `${manifest.name}.${new Imazeo().description.name}`);
+			assertEqual(transformExample.nodes[1].type, codex.node);
+		},
+	],
+	[
+		'old transform workflows and the new example produce the same request',
+		async () => {
+			const current = transformExample.nodes[1].parameters;
+			const { transformOptions, ...common } = current;
+			for (const params of [current, { ...common, ...transformOptions }]) {
+				const requests = [];
+				await executeNode(params, requests);
+				assertDeepEqual(requests[0].body.transform, {
+					width: 400,
+					height: 400,
+					fit: 'cover',
+					format: 'webp',
+					quality: 80,
+				});
+			}
+			const requests = [];
+			await executeNode({ ...common, transformOptions: { width: 320 } }, requests);
+			assertDeepEqual(requests[0].body.transform, {
+				width: 320,
+				fit: 'inside',
+				format: 'webp',
+				quality: 80,
+			});
+		},
+	],
+	[
+		'PDF page selection survives n8n normalization and keeps render-only fields scoped',
+		async () => {
+			for (const [operation, params, expected] of [
+				['render', {}, { pages: '1' }],
+				['render', { pages: '1', pdfOptions: { all: true } }, { all: true }],
+				[
+					'render',
+					{ pages: '1', pdfOptions: { rangeStart: 2, rangeEnd: 4 } },
+					{ rangeStart: 2, rangeEnd: 4 },
+				],
+				['extract', { pages: '2,5', pdfOptions: { all: true } }, { pages: '2,5' }],
+			]) {
+				const requests = [];
+				await executeNode({ resource: 'pdf', operation, ...params }, requests);
+				assertDeepEqual(
+					requests[0].qs,
+					operation === 'render' ? { ...expected, format: 'png' } : expected,
+				);
+			}
+			const requests = [];
+			await assertRejects(
+				() =>
+					executeNode(
+						{ resource: 'pdf', operation: 'render', pdfOptions: { all: true, pages: '2' } },
+						requests,
+					),
+				/Choose pages, a range, or All Pages/,
+			);
+			assertEqual(requests.length, 0);
+		},
+	],
+	[
+		'legacy sync headers and the conditional ETag survive saved workflow loading',
+		async () => {
+			const requests = [];
+			await executeNode(
+				{
+					resource: 'qr',
+					operation: 'generate',
+					content: 'Imazeo',
+					idempotencyKey: 'saved-key',
+					transparent: true,
+				},
+				requests,
+			);
+			assertEqual(requests[0].headers['Idempotency-Key'], 'saved-key');
+			assertEqual(requests[0].body.transparent, true);
+			const result = await executeNode(
+				{
+					resource: 'transform',
+					operation: 'download',
+					transformationId: 'cached',
+					ifNoneMatch: '"etag"',
+				},
+				requests,
+				(request) => {
+					assertEqual(request.headers['If-None-Match'], '"etag"');
+					assertEqual(request.ignoreHttpStatusErrors, true);
+					return { statusCode: 304 };
+				},
+			);
+			assertDeepEqual(result[0][0].json, { notModified: true, transformationId: 'cached' });
+			assertEqual(result[0][0].binary, undefined);
+		},
+	],
+	[
+		'binary request errors retain API details and conditional requests still reject failures',
+		async () => {
+			const download = {
+				resource: 'transform',
+				operation: 'download',
+				transformationId: 'cached',
+				downloadOptions: { ifNoneMatch: '"etag"' },
+			};
+			const payload = Buffer.from(
+				JSON.stringify({ error: { code: 'RATE_LIMITED', message: 'Slow down' } }),
+			);
+			const headers = { 'x-request-id': 'req-123', 'retry-after': '15' };
+			for (const send of [
+				() => ({ statusCode: 429, body: payload, headers }),
+				() => {
+					throw new workflow.NodeApiError(mockContext({}, []).getNode(), {
+						response: { status: 429, data: payload, headers },
+					});
+				},
+			]) {
+				const error = await assertRejects(() => executeNode(download, [], send), /Slow down/);
+				assertEqual(error.httpCode, '429');
+				assertEqual(error.context.itemIndex, 0);
+				assertEqual(error.description.includes('Request ID: req-123'), true);
+				assertEqual(error.description.includes('Retry-After: 15'), true);
+			}
+		},
+	],
 	[
 		'project context uses the configured credential and preserves the result metadata',
 		async () => {
@@ -351,4 +483,41 @@ function mockContext(params, requests) {
 			},
 		},
 	};
+}
+
+async function executeNode(params, requests, respond) {
+	const node = new Imazeo();
+	const loaded = NodeHelpers.getNodeParameters(node.description.properties, params, true, false);
+	const context = mockContext(loaded, requests);
+	context.getInputData = () => [{ json: {} }];
+	context.getCredentials = async () => ({
+		baseUrl: 'https://api.imazeo.com',
+		projectId: 'project',
+	});
+	context.continueOnFail = () => false;
+	context.helpers.prepareBinaryData = async (_buffer, fileName, mimeType) => ({
+		fileName,
+		mimeType,
+	});
+	context.helpers.httpRequestWithAuthentication = async (_credential, request) => {
+		requests.push(request);
+		return (
+			respond?.(request) ?? {
+				statusCode: 200,
+				headers: { 'content-type': 'image/png' },
+				body: Buffer.from('abc'),
+			}
+		);
+	};
+	return node.execute.call(context);
+}
+
+async function assertRejects(run, pattern) {
+	try {
+		await run();
+	} catch (error) {
+		if (pattern.test(error.message)) return error;
+		throw error;
+	}
+	throw new Error(`Expected rejection matching ${pattern}`);
 }

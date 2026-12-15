@@ -4,7 +4,6 @@ import type {
 	IHttpRequestMethods,
 	IHttpRequestOptions,
 	ILoadOptionsFunctions,
-	JsonObject,
 } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError } from 'n8n-workflow';
 import { version } from '../../package.json';
@@ -24,7 +23,7 @@ export function normalizeBaseUrl(raw: string): string {
 		parsed = undefined;
 	}
 	if (!parsed) {
-		throw new Error(`Invalid API origin: ${raw}`);
+		throw new Error('Invalid API origin');
 	}
 	if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
 		throw new Error('API origin must use http or https');
@@ -42,9 +41,11 @@ export function normalizeBaseUrl(raw: string): string {
 }
 
 export function projectPath(baseUrl: string, projectId: string, ...segments: string[]): string {
-	const encoded = ['projects', projectId, ...segments]
-		.map((part) => encodeURIComponent(part).replace(/%2F/g, '/'))
-		.join('/');
+	const parts = ['projects', projectId, ...segments];
+	if (parts.some((part) => !part?.trim() || part === '.' || part === '..' || /[/\\]/.test(part))) {
+		throw new Error('Imazeo IDs and path segments must be non-empty single segments');
+	}
+	const encoded = parts.map(encodeURIComponent).join('/');
 	return `${normalizeBaseUrl(baseUrl)}/v1/${encoded}`;
 }
 
@@ -163,6 +164,7 @@ export async function imazeoApiRequest(
 		...(options.headers ?? {}),
 	};
 
+	const conditional = method === 'GET' && !!pickHeader(options.headers, 'If-None-Match');
 	const requestOptions: IHttpRequestOptions = {
 		method,
 		url,
@@ -172,25 +174,27 @@ export async function imazeoApiRequest(
 		json: options.json ?? options.encoding !== 'arraybuffer',
 		encoding: options.encoding,
 		returnFullResponse: true,
+		ignoreHttpStatusErrors: conditional,
 		disableFollowRedirect: true,
 		timeout: options.timeout,
 	};
 
+	let full: HttpResponse;
 	try {
 		const response = await this.helpers.httpRequestWithAuthentication.call(
 			this,
 			'imazeoApi',
 			requestOptions,
 		);
-		const full = response as { body: unknown; headers?: IDataObject; statusCode?: number };
-		return {
-			body: full.body,
-			headers: (full.headers ?? {}) as IDataObject,
-			statusCode: full.statusCode ?? 200,
-		};
+		full = response as HttpResponse;
 	} catch (error) {
-		throw mapImazeoError.call(this, error);
+		throw requestError.call(this, error);
 	}
+	const statusCode = full.statusCode ?? 200;
+	if ((statusCode < 200 || statusCode >= 300) && !(conditional && statusCode === 304)) {
+		throw mapImazeoError.call(this, full, statusCode);
+	}
+	return { body: full.body, headers: full.headers ?? {}, statusCode };
 }
 
 export async function resolveProjectId(
@@ -224,43 +228,71 @@ export async function readProjectContext(
 	};
 }
 
+type HttpResponse = {
+	body?: unknown;
+	data?: unknown;
+	statusCode?: number;
+	status?: number;
+	headers?: IDataObject;
+};
+
+type HttpError = {
+	statusCode?: number;
+	httpCode?: string | number;
+	response?: HttpResponse;
+	cause?: { response?: HttpResponse };
+	errorResponse?: { response?: HttpResponse };
+};
+
+function requestError(this: IExecuteFunctions | ILoadOptionsFunctions, error: unknown) {
+	const err = error as HttpError | undefined;
+	const response = err?.response ?? err?.cause?.response ?? err?.errorResponse?.response;
+	const status =
+		response?.statusCode ?? response?.status ?? err?.statusCode ?? Number(err?.httpCode);
+	if (status) return mapImazeoError.call(this, response, status);
+	if (error instanceof NodeApiError || error instanceof NodeOperationError) return error;
+	return new NodeApiError(this.getNode(), {
+		message: error instanceof Error ? error.message : 'Could not reach the Imazeo API',
+	});
+}
+
+function errorBody(value: unknown): IDataObject | undefined {
+	if (value instanceof ArrayBuffer || Buffer.isBuffer(value)) {
+		value = Buffer.from(value as ArrayBuffer).toString('utf8');
+	}
+	if (typeof value === 'string') {
+		try {
+			value = JSON.parse(value);
+		} catch {
+			return undefined;
+		}
+	}
+	return value && typeof value === 'object' ? (value as IDataObject) : undefined;
+}
+
 function mapImazeoError(
 	this: IExecuteFunctions | ILoadOptionsFunctions,
-	error: unknown,
+	response: HttpResponse | undefined,
+	status: number,
 ): NodeApiError {
-	const err = error as {
-		message?: string;
-		statusCode?: number;
-		httpCode?: string | number;
-		response?: { body?: unknown; statusCode?: number; headers?: IDataObject };
-		cause?: { response?: { body?: unknown; statusCode?: number } };
-	};
-
-	const status =
-		err.statusCode ??
-		err.response?.statusCode ??
-		err.cause?.response?.statusCode ??
-		(typeof err.httpCode === 'number' ? err.httpCode : undefined);
-
-	const body =
-		(err.response?.body as IDataObject | undefined) ??
-		(err.cause?.response?.body as IDataObject | undefined);
+	const body = errorBody(response?.body ?? response?.data);
 
 	const apiError = (body?.error as IDataObject | undefined) ?? {};
 	const code = typeof apiError.code === 'string' ? apiError.code : undefined;
 	const message =
 		typeof apiError.message === 'string'
 			? apiError.message
-			: (err.message ?? 'Imazeo request failed');
+			: `Imazeo request failed (HTTP ${status})`;
 	const requestId =
 		((body?.meta as IDataObject | undefined)?.requestId as string | undefined) ??
-		pickHeader(err.response?.headers, 'x-request-id');
+		pickHeader(response?.headers, 'x-request-id');
+	const retryAfter = pickHeader(response?.headers, 'retry-after');
 
 	const descriptionParts = [
 		code ? `Code: ${code}` : undefined,
 		requestId ? `Request ID: ${requestId}` : undefined,
 		status === 429
-			? 'Rate limit reached. Wait and retry with bounded backoff; honor Retry-After when present.'
+			? `Rate limit reached. ${retryAfter ? `Retry-After: ${retryAfter}` : 'Wait before retrying.'}`
 			: undefined,
 		status === 401
 			? 'Check the X-API-Key value. Do not send Authorization together with the project key.'
@@ -270,11 +302,15 @@ function mapImazeoError(
 			: undefined,
 	].filter(Boolean);
 
-	return new NodeApiError(this.getNode(), error as JsonObject, {
-		message,
-		description: descriptionParts.join(' Â· ') || undefined,
-		httpCode: status !== undefined ? String(status) : undefined,
-	});
+	return new NodeApiError(
+		this.getNode(),
+		{ message },
+		{
+			message,
+			description: descriptionParts.join(' · ') || undefined,
+			httpCode: String(status),
+		},
+	);
 }
 
 export async function getBinaryBuffer(

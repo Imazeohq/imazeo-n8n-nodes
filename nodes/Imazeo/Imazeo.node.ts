@@ -1,7 +1,15 @@
-import { featureProperties, executeFeature, requestHeaders, parseObject } from './Features';
+import {
+	featureProperties,
+	executeFeature,
+	requestHeaders,
+	parseObject,
+	legacyParameter,
+	pdfPageQuery,
+} from './Features';
 import type {
 	IDataObject,
 	IExecuteFunctions,
+	INode,
 	INodeExecutionData,
 	INodeType,
 	INodeTypeDescription,
@@ -66,7 +74,7 @@ export class Imazeo implements INodeType {
 				default: 'image',
 			},
 
-			// â”€â”€ Image â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+			// Image
 			{
 				displayName: 'Operation',
 				name: 'operation',
@@ -108,7 +116,7 @@ export class Imazeo implements INodeType {
 				default: 'upload',
 			},
 
-			// â”€â”€ Transform â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+			// Transform
 			{
 				displayName: 'Operation',
 				name: 'operation',
@@ -150,7 +158,7 @@ export class Imazeo implements INodeType {
 				default: 'create',
 			},
 
-			// â”€â”€ QR â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+			// QR
 			{
 				displayName: 'Operation',
 				name: 'operation',
@@ -168,7 +176,7 @@ export class Imazeo implements INodeType {
 				default: 'generate',
 			},
 
-			// â”€â”€ Barcode â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+			// Barcode
 			{
 				displayName: 'Operation',
 				name: 'operation',
@@ -186,7 +194,7 @@ export class Imazeo implements INodeType {
 				default: 'generate',
 			},
 
-			// â”€â”€ PDF â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+			// PDF
 			{
 				displayName: 'Operation',
 				name: 'operation',
@@ -283,6 +291,7 @@ export class Imazeo implements INodeType {
 			{
 				displayName: 'Limit',
 				name: 'limit',
+				required: true,
 				type: 'number',
 				typeOptions: { minValue: 1, maxValue: 100 },
 				default: 50,
@@ -295,22 +304,31 @@ export class Imazeo implements INodeType {
 				},
 				description: 'Max number of results to return',
 			},
+
 			{
-				displayName: 'Filename Prefix',
-				name: 'q',
-				type: 'string',
-				default: '',
-				displayOptions: {
-					show: { resource: ['image'], operation: ['getAll'] },
-				},
-				description: 'Optional filename / display-name prefix filter',
-				placeholder: 'e.g. product',
+				displayName: 'Additional Options',
+				name: 'imageListOptions',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
+				displayOptions: { show: { resource: ['image'], operation: ['getAll'] } },
+				options: [
+					{
+						displayName: 'Filename Prefix',
+						name: 'q',
+						type: 'string',
+						default: '',
+						description: 'Optional filename / display-name prefix filter',
+						placeholder: 'e.g. product',
+					},
+				],
 			},
 
 			// Transform create
 			{
 				displayName: 'Source',
 				name: 'sourceMode',
+				required: true,
 				type: 'options',
 				options: [
 					{ name: 'Image ID', value: 'imageId' },
@@ -354,6 +372,7 @@ export class Imazeo implements INodeType {
 			{
 				displayName: 'Mode',
 				name: 'mode',
+				required: true,
 				type: 'options',
 				options: [
 					{ name: 'Cache', value: 'CACHE' },
@@ -368,45 +387,9 @@ export class Imazeo implements INodeType {
 					'CACHE retains temporarily, PERSIST stores longer, EPHEMERAL returns bytes only',
 			},
 			{
-				displayName: 'Width',
-				name: 'width',
-				type: 'number',
-				typeOptions: { minValue: 0, maxValue: 10000 },
-				default: 0,
-				displayOptions: {
-					show: { resource: ['transform'], operation: ['create'] },
-				},
-				description: 'Optional output width in pixels. Use 0 to omit.',
-			},
-			{
-				displayName: 'Height',
-				name: 'height',
-				type: 'number',
-				typeOptions: { minValue: 0, maxValue: 10000 },
-				default: 0,
-				displayOptions: {
-					show: { resource: ['transform'], operation: ['create'] },
-				},
-				description: 'Optional output height in pixels. Use 0 to omit.',
-			},
-			{
-				displayName: 'Fit',
-				name: 'fit',
-				type: 'options',
-				options: [
-					{ name: 'Contain', value: 'contain' },
-					{ name: 'Cover', value: 'cover' },
-					{ name: 'Fill', value: 'fill' },
-					{ name: 'Inside', value: 'inside' },
-				],
-				default: 'cover',
-				displayOptions: {
-					show: { resource: ['transform'], operation: ['create'] },
-				},
-			},
-			{
 				displayName: 'Format',
 				name: 'format',
+				required: true,
 				type: 'options',
 				options: [
 					{ name: 'AVIF', value: 'avif' },
@@ -421,17 +404,7 @@ export class Imazeo implements INodeType {
 				},
 			},
 			{
-				displayName: 'Quality',
-				name: 'quality',
-				type: 'number',
-				typeOptions: { minValue: 1, maxValue: 100 },
-				default: 80,
-				displayOptions: {
-					show: { resource: ['transform'], operation: ['create'] },
-				},
-			},
-			{
-				displayName: 'Options',
+				displayName: 'Additional Options',
 				name: 'transformOptions',
 				type: 'collection',
 				placeholder: 'Add Option',
@@ -460,6 +433,18 @@ export class Imazeo implements INodeType {
 						default: 0,
 					},
 					{
+						displayName: 'Fit',
+						name: 'fit',
+						type: 'options',
+						options: [
+							{ name: 'Contain', value: 'contain' },
+							{ name: 'Cover', value: 'cover' },
+							{ name: 'Fill', value: 'fill' },
+							{ name: 'Inside', value: 'inside' },
+						],
+						default: 'cover',
+					},
+					{
 						displayName: 'Flip Vertical',
 						name: 'flip',
 						type: 'boolean',
@@ -476,6 +461,14 @@ export class Imazeo implements INodeType {
 						name: 'grayscale',
 						type: 'boolean',
 						default: false,
+					},
+					{
+						displayName: 'Height',
+						name: 'height',
+						type: 'number',
+						typeOptions: { minValue: 0, maxValue: 10000 },
+						default: 0,
+						description: 'Optional output height in pixels. Use 0 to omit.',
 					},
 					{
 						displayName: 'Hue',
@@ -507,6 +500,13 @@ export class Imazeo implements INodeType {
 						default: 'center',
 					},
 					{
+						displayName: 'Quality',
+						name: 'quality',
+						type: 'number',
+						typeOptions: { minValue: 1, maxValue: 100 },
+						default: 80,
+					},
+					{
 						displayName: 'Rotate',
 						name: 'rotate',
 						type: 'options',
@@ -530,17 +530,15 @@ export class Imazeo implements INodeType {
 						type: 'number',
 						default: 0,
 					},
+					{
+						displayName: 'Width',
+						name: 'width',
+						type: 'number',
+						typeOptions: { minValue: 0, maxValue: 10000 },
+						default: 0,
+						description: 'Optional output width in pixels. Use 0 to omit.',
+					},
 				],
-			},
-			{
-				displayName: 'If-None-Match',
-				name: 'ifNoneMatch',
-				type: 'string',
-				default: '',
-				displayOptions: {
-					show: { resource: ['transform'], operation: ['download'] },
-				},
-				description: 'Optional ETag for conditional download (304 keeps prior bytes)',
 			},
 
 			// QR
@@ -578,6 +576,7 @@ export class Imazeo implements INodeType {
 			{
 				displayName: 'Output Format',
 				name: 'outputFormat',
+				required: true,
 				type: 'options',
 				options: [
 					{ name: 'PNG', value: 'png' },
@@ -589,7 +588,7 @@ export class Imazeo implements INodeType {
 				},
 			},
 			{
-				displayName: 'Options',
+				displayName: 'Additional Options',
 				name: 'codeOptions',
 				type: 'collection',
 				placeholder: 'Add Option',
@@ -608,13 +607,22 @@ export class Imazeo implements INodeType {
 					{
 						displayName: 'Barcode Height',
 						name: 'height',
+						displayOptions: { show: { '/resource': ['barcode'] } },
 						type: 'number',
 						default: 10,
 						description: 'Barcode bar height in millimeters',
 					},
 					{
+						displayName: 'Design',
+						name: 'codeDesign',
+						type: 'json',
+						default: '{}',
+						description: 'Design object with schemaVersion, template and templateVersion',
+					},
+					{
 						displayName: 'Error Correction',
 						name: 'errorCorrection',
+						displayOptions: { show: { '/resource': ['qr'] } },
 						type: 'options',
 						options: [
 							{ name: 'L', value: 'L' },
@@ -635,6 +643,7 @@ export class Imazeo implements INodeType {
 					{
 						displayName: 'Include Text',
 						name: 'includeText',
+						displayOptions: { show: { '/resource': ['barcode'] } },
 						type: 'boolean',
 						default: true,
 						description: 'Whether to draw human-readable text under the barcode (barcode only)',
@@ -642,6 +651,7 @@ export class Imazeo implements INodeType {
 					{
 						displayName: 'Margin',
 						name: 'margin',
+						displayOptions: { show: { '/resource': ['qr'] } },
 						type: 'number',
 						default: 2,
 						description: 'QR quiet-zone margin in modules',
@@ -655,6 +665,7 @@ export class Imazeo implements INodeType {
 					{
 						displayName: 'Scale',
 						name: 'scale',
+						displayOptions: { show: { '/resource': ['barcode'] } },
 						type: 'number',
 						default: 2,
 						description: 'Barcode rendering scale',
@@ -662,9 +673,17 @@ export class Imazeo implements INodeType {
 					{
 						displayName: 'Size',
 						name: 'size',
+						displayOptions: { show: { '/resource': ['qr'] } },
 						type: 'number',
 						default: 256,
-						description: 'QR edge size in pixels (128â€“1024)',
+						description: 'QR edge size in pixels (128 to 1024)',
+					},
+					{
+						displayName: 'Transparent Background',
+						name: 'transparent',
+						type: 'boolean',
+						default: false,
+						description: 'Whether to export without a background',
 					},
 				],
 			},
@@ -682,19 +701,9 @@ export class Imazeo implements INodeType {
 				description: 'Comma-separated binary property names to merge in order (e.g. data,data1)',
 			},
 			{
-				displayName: 'Pages',
-				name: 'pages',
-				type: 'string',
-				default: '1',
-				displayOptions: {
-					show: { resource: ['pdf'], operation: ['render', 'extract'] },
-				},
-				description: 'One-based page selection such as 1 or 1,2. Do not combine with range/all.',
-				placeholder: 'e.g. 1,2',
-			},
-			{
 				displayName: 'Render Format',
 				name: 'renderFormat',
+				required: true,
 				type: 'options',
 				options: [
 					{ name: 'JPEG', value: 'jpeg' },
@@ -707,7 +716,7 @@ export class Imazeo implements INodeType {
 				},
 			},
 			{
-				displayName: 'Options',
+				displayName: 'Additional Options',
 				name: 'pdfOptions',
 				type: 'collection',
 				placeholder: 'Add Option',
@@ -719,6 +728,7 @@ export class Imazeo implements INodeType {
 					{
 						displayName: 'All Pages',
 						name: 'all',
+						displayOptions: { show: { '/operation': ['render'] } },
 						type: 'boolean',
 						default: false,
 						description:
@@ -731,8 +741,18 @@ export class Imazeo implements INodeType {
 						default: 'data',
 					},
 					{
+						displayName: 'Pages',
+						name: 'pages',
+						type: 'string',
+						default: '1',
+						description:
+							'One-based pages such as 1,2. Use this option only when a range or All Pages is unset.',
+						placeholder: 'e.g. 1,2',
+					},
+					{
 						displayName: 'Quality',
 						name: 'quality',
+						displayOptions: { show: { '/operation': ['render'] } },
 						type: 'number',
 						default: 80,
 						description: 'Render quality for jpeg/webp',
@@ -752,6 +772,7 @@ export class Imazeo implements INodeType {
 					{
 						displayName: 'Scale',
 						name: 'scale',
+						displayOptions: { show: { '/operation': ['render'] } },
 						type: 'number',
 						default: 1,
 						description: 'Render scale',
@@ -759,18 +780,58 @@ export class Imazeo implements INodeType {
 				],
 			},
 			{
-				displayName: 'Output Binary Property',
-				name: 'outputBinaryPropertyName',
-				type: 'string',
-				default: 'data',
-				displayOptions: {
-					show: {
-						resource: ['image', 'transform', 'pdf'],
-						operation: ['download', 'merge'],
+				displayName: 'Additional Options',
+				name: 'downloadOptions',
+				type: 'collection',
+				default: {},
+				placeholder: 'Add Option',
+				displayOptions: { show: { resource: ['image', 'transform'], operation: ['download'] } },
+				options: [
+					{
+						displayName: 'Output Binary Property',
+						name: 'outputBinaryPropertyName',
+						type: 'string',
+						default: 'data',
+						description: 'Binary property to receive the output file',
 					},
-				},
-				description: 'Binary property name used for file output where applicable',
+					{
+						displayName: 'If-None-Match',
+						name: 'ifNoneMatch',
+						displayOptions: { show: { '/resource': ['transform'] } },
+						type: 'string',
+						default: '',
+						description: 'Optional ETag for conditional download (304 keeps prior bytes)',
+					},
+				],
 			},
+			{
+				displayName: 'Additional Options',
+				name: 'mergeOptions',
+				type: 'collection',
+				default: {},
+				placeholder: 'Add Option',
+				displayOptions: { show: { resource: ['pdf'], operation: ['merge'] } },
+				options: [
+					{
+						displayName: 'Output Binary Property',
+						name: 'outputBinaryPropertyName',
+						type: 'string',
+						default: 'data',
+						description: 'Binary property to receive the output file',
+					},
+				],
+			},
+			// Retain the original option values when n8n loads saved workflows.
+			...[
+				'q',
+				'width',
+				'height',
+				'fit',
+				'quality',
+				'ifNoneMatch',
+				'pages',
+				'outputBinaryPropertyName',
+			].map(legacyParameter),
 		],
 	};
 
@@ -840,17 +901,30 @@ export class Imazeo implements INodeType {
 					});
 					continue;
 				}
-				if (error instanceof NodeApiError || error instanceof NodeOperationError) {
-					throw new NodeApiError(this.getNode(), error as unknown as JsonObject, {
-						itemIndex: i,
-					});
-				}
-				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
+				throw executionError(this.getNode(), error, i);
 			}
 		}
 
 		return [returnData];
 	}
+}
+
+function executionError(node: INode, error: unknown, itemIndex: number) {
+	if (error instanceof NodeApiError || error instanceof NodeOperationError) {
+		error.context.itemIndex = itemIndex;
+		return error;
+	}
+	return new NodeApiError(node, error as JsonObject, { itemIndex });
+}
+
+function outputProperty(this: IExecuteFunctions, item: number, collection: string): string {
+	const options = this.getNodeParameter(collection, item, {}) as IDataObject;
+	return (
+		String(
+			options.outputBinaryPropertyName ??
+				this.getNodeParameter('outputBinaryPropertyName', item, ''),
+		).trim() || 'data'
+	);
 }
 
 async function executeImage(
@@ -896,7 +970,8 @@ async function executeImage(
 
 	if (operation === 'getAll') {
 		const returnAll = this.getNodeParameter('returnAll', i) as boolean;
-		const q = (this.getNodeParameter('q', i, '') as string).trim();
+		const options = this.getNodeParameter('imageListOptions', i, {}) as IDataObject;
+		const q = String(options.q ?? this.getNodeParameter('q', i, '')).trim();
 		const limit = returnAll ? 100 : (this.getNodeParameter('limit', i) as number);
 		let page = 1;
 		let pages = 1;
@@ -942,11 +1017,7 @@ async function executeImage(
 		return;
 	}
 	if (operation === 'download') {
-		const outputBinaryPropertyName = this.getNodeParameter(
-			'outputBinaryPropertyName',
-			i,
-			'data',
-		) as string;
+		const outputBinaryPropertyName = outputProperty.call(this, i, 'downloadOptions');
 		const response = await imazeoApiRequest.call(
 			this,
 			'GET',
@@ -989,8 +1060,9 @@ async function executeTransform(
 	if (operation === 'create') {
 		const sourceMode = this.getNodeParameter('sourceMode', i) as 'imageId' | 'url';
 		const options = this.getNodeParameter('transformOptions', i, {}) as IDataObject;
-		const widthRaw = this.getNodeParameter('width', i, 0) as number;
-		const heightRaw = this.getNodeParameter('height', i, 0) as number;
+		const widthRaw = Number(options.width ?? this.getNodeParameter('width', i, 0));
+		const heightRaw = Number(options.height ?? this.getNodeParameter('height', i, 0));
+		const fit = String(options.fit ?? this.getNodeParameter('fit', i, ''));
 		const body = buildTransformBody({
 			sourceMode,
 			imageId: this.getNodeParameter('imageId', i, '') as string,
@@ -998,9 +1070,9 @@ async function executeTransform(
 			mode: this.getNodeParameter('mode', i) as string,
 			width: widthRaw > 0 ? widthRaw : undefined,
 			height: heightRaw > 0 ? heightRaw : undefined,
-			fit: this.getNodeParameter('fit', i) as string,
+			fit: fit || (widthRaw > 0 && heightRaw > 0 ? 'cover' : 'inside'),
 			format: this.getNodeParameter('format', i) as string,
-			quality: this.getNodeParameter('quality', i) as number,
+			quality: Number(options.quality ?? (this.getNodeParameter('quality', i, '') || 80)),
 			maxOutputBytes:
 				typeof options.maxOutputBytes === 'number' && options.maxOutputBytes > 0
 					? options.maxOutputBytes
@@ -1103,12 +1175,11 @@ async function executeTransform(
 		return;
 	}
 	if (operation === 'download') {
-		const ifNoneMatch = (this.getNodeParameter('ifNoneMatch', i, '') as string).trim();
-		const outputBinaryPropertyName = this.getNodeParameter(
-			'outputBinaryPropertyName',
-			i,
-			'data',
-		) as string;
+		const options = this.getNodeParameter('downloadOptions', i, {}) as IDataObject;
+		const ifNoneMatch = String(
+			options.ifNoneMatch ?? this.getNodeParameter('ifNoneMatch', i, ''),
+		).trim();
+		const outputBinaryPropertyName = outputProperty.call(this, i, 'downloadOptions');
 		const headers: IDataObject = {};
 		if (ifNoneMatch) headers['If-None-Match'] = ifNoneMatch;
 		const response = await imazeoApiRequest.call(
@@ -1168,8 +1239,11 @@ async function executeQr(
 	if (options.foreground) body.foreground = options.foreground;
 	if (options.background) body.background = options.background;
 
-	body.transparent = this.getNodeParameter('transparent', i, false) as boolean;
-	const design = parseObject(this.getNodeParameter('codeDesign', i, '{}'));
+	body.transparent =
+		(options.transparent ?? this.getNodeParameter('transparent', i, false)) === true;
+	const design = parseObject(
+		options.codeDesign ?? (this.getNodeParameter('codeDesign', i, '') || '{}'),
+	);
 	if (Object.keys(design).length) body.design = design;
 
 	const response = await imazeoApiRequest.call(
@@ -1221,8 +1295,11 @@ async function executeBarcode(
 	if (options.foreground) body.foreground = options.foreground;
 	if (options.background) body.background = options.background;
 
-	body.transparent = this.getNodeParameter('transparent', i, false) as boolean;
-	const design = parseObject(this.getNodeParameter('codeDesign', i, '{}'));
+	body.transparent =
+		(options.transparent ?? this.getNodeParameter('transparent', i, false)) === true;
+	const design = parseObject(
+		options.codeDesign ?? (this.getNodeParameter('codeDesign', i, '') || '{}'),
+	);
 	if (Object.keys(design).length) body.design = design;
 
 	const response = await imazeoApiRequest.call(
@@ -1296,11 +1373,7 @@ async function executePdf(
 				timeout: 120_000,
 			},
 		);
-		const outputBinaryPropertyName = this.getNodeParameter(
-			'outputBinaryPropertyName',
-			i,
-			'data',
-		) as string;
+		const outputBinaryPropertyName = outputProperty.call(this, i, 'mergeOptions');
 		returnData.push(
 			await prepareBinaryItem.call(
 				this,
@@ -1338,11 +1411,7 @@ async function executePdf(
 		return;
 	}
 
-	const qs: IDataObject = {};
-	const pages = (this.getNodeParameter('pages', i, '') as string).trim();
-	if (pages) qs.pages = pages;
-	if (options.rangeStart) qs.rangeStart = options.rangeStart;
-	if (options.rangeEnd) qs.rangeEnd = options.rangeEnd;
+	const qs = pdfPageQuery.call(this, i, options, operation === 'render');
 
 	if (operation === 'extract') {
 		const response = await imazeoApiRequest.call(
@@ -1375,7 +1444,6 @@ async function executePdf(
 
 	if (operation === 'render') {
 		qs.format = this.getNodeParameter('renderFormat', i) as string;
-		if (options.all === true) qs.all = true;
 		if (options.scale !== undefined) qs.scale = options.scale;
 		if (options.quality !== undefined) qs.quality = options.quality;
 		const response = await imazeoApiRequest.call(

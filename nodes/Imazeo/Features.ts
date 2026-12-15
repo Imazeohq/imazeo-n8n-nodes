@@ -56,6 +56,24 @@ const operations: Record<string, Array<[string, string, string]>> = {
 	],
 };
 
+const queryVisibility = {
+	show: {
+		resource: ['conversion', 'dynamicCode', 'artifact', 'output'],
+		operation: ['create', 'list', 'analytics', 'export', 'summary'],
+	},
+};
+
+const requestVisibility = {
+	show: {
+		resource: ['qr', 'barcode', 'pdf', 'transform'],
+		operation: ['generate', 'info', 'render', 'merge', 'extract', 'create'],
+	},
+};
+
+export function legacyParameter(name: string): INodeProperties {
+	return { displayName: name, name, type: 'hidden', default: '' };
+}
+
 export const featureProperties: INodeProperties[] = [
 	{
 		displayName: 'Operation',
@@ -187,6 +205,7 @@ export const featureProperties: INodeProperties[] = [
 	{
 		displayName: 'Engine',
 		name: 'conversionEngine',
+		required: true,
 		type: 'options',
 		default: 'docx',
 		displayOptions: { show: { resource: ['conversion'], operation: ['create', 'list'] } },
@@ -245,63 +264,72 @@ export const featureProperties: INodeProperties[] = [
 			'API fields: name/destination for links; expectedRevision for edits; kind/units for quotes; kind/key for operation lookup; kind/displayName/contentType for artifacts',
 	},
 	{
-		displayName: 'Query Options',
-		name: 'featureQuery',
-		type: 'json',
-		default: '{}',
-		displayOptions: {
-			show: {
-				resource: ['conversion', 'dynamicCode', 'artifact', 'output'],
-				operation: ['create', 'list', 'analytics', 'export', 'summary'],
+		displayName: 'Additional Options',
+		name: 'featureOptions',
+		type: 'collection',
+		default: {},
+		placeholder: 'Add Option',
+		displayOptions: queryVisibility,
+		options: [
+			{
+				displayName: 'Query Options',
+				name: 'featureQuery',
+				type: 'json',
+				default: '{}',
+				description:
+					'Rendering options, pagination, output scope, or filters for the selected operation',
 			},
-		},
-		description:
-			'Conversion rendering options, pagination and filters, output scope (all or generated), or scan filters',
+		],
 	},
+	{ ...legacyParameter('featureQuery'), displayOptions: queryVisibility },
 	{
 		displayName: 'Idempotency Key',
 		name: 'idempotencyKey',
 		type: 'string',
+		required: true,
 		default: '',
 		displayOptions: {
-			show: {
-				resource: ['qr', 'barcode', 'pdf', 'transform', 'conversion', 'dynamicCode'],
-				operation: ['generate', 'info', 'render', 'merge', 'extract', 'create', 'update', 'lookup'],
-			},
+			show: { resource: ['conversion', 'dynamicCode'], operation: ['create', 'update', 'lookup'] },
 		},
-		description:
-			'UUID v4 required for conversion creation and lookup, and dynamic QR creation and edits. Reuse only for the same request.',
+		description: 'UUID v4 for this request. For lookup, use the original conversion key.',
 	},
+	{ ...legacyParameter('idempotencyKey'), displayOptions: requestVisibility },
 	{
 		displayName: 'Quote ID',
 		name: 'quoteId',
 		type: 'string',
+		required: true,
 		default: '',
-		displayOptions: {
-			show: {
-				resource: ['qr', 'barcode', 'pdf', 'transform', 'conversion'],
-				operation: ['generate', 'info', 'render', 'merge', 'extract', 'create'],
+		displayOptions: { show: { resource: ['conversion'], operation: ['create'] } },
+		description: 'Owned, unexpired credit quote ID for the selected conversion',
+	},
+	{ ...legacyParameter('quoteId'), displayOptions: requestVisibility },
+	{
+		displayName: 'Request Options',
+		name: 'requestOptions',
+		type: 'collection',
+		default: {},
+		placeholder: 'Add Option',
+		displayOptions: requestVisibility,
+		options: [
+			{
+				displayName: 'Idempotency Key',
+				name: 'idempotencyKey',
+				type: 'string',
+				default: '',
+				description: 'Use the same UUID v4 only for the same request',
 			},
-		},
-		description: 'Owned, unexpired credit quote ID. Required to create a conversion.',
+			{
+				displayName: 'Quote ID',
+				name: 'quoteId',
+				type: 'string',
+				default: '',
+				description: 'Owned, unexpired credit quote ID',
+			},
+		],
 	},
-	{
-		displayName: 'Transparent Background',
-		name: 'transparent',
-		type: 'boolean',
-		default: false,
-		displayOptions: { show: { resource: ['qr', 'barcode'] } },
-		description: 'Whether to export without a background',
-	},
-	{
-		displayName: 'Design',
-		name: 'codeDesign',
-		type: 'json',
-		default: '{}',
-		displayOptions: { show: { resource: ['qr', 'barcode'] } },
-		description:
-			'Optional design object with schemaVersion, template and templateVersion; QR logos use an owned logoImageId',
-	},
+	legacyParameter('transparent'),
+	legacyParameter('codeDesign'),
 ];
 
 export function parseObject(value: unknown): IDataObject {
@@ -313,11 +341,53 @@ export function parseObject(value: unknown): IDataObject {
 
 export function requestHeaders(this: IExecuteFunctions, i: number): IDataObject {
 	const headers: IDataObject = {};
-	const key = this.getNodeParameter('idempotencyKey', i, '') as string;
-	const quote = this.getNodeParameter('quoteId', i, '') as string;
+	const options = this.getNodeParameter('requestOptions', i, {}) as IDataObject;
+	const key = String(
+		options.idempotencyKey ?? this.getNodeParameter('idempotencyKey', i, ''),
+	).trim();
+	const quote = String(options.quoteId ?? this.getNodeParameter('quoteId', i, '')).trim();
 	if (key) headers['Idempotency-Key'] = key;
 	if (quote) headers['X-Quote-ID'] = quote;
 	return headers;
+}
+
+export function pdfPageQuery(
+	this: IExecuteFunctions,
+	index: number,
+	options: IDataObject,
+	render: boolean,
+): IDataObject {
+	const legacyPages = String(this.getNodeParameter('pages', index, '')).trim();
+	const pages = String(options.pages ?? legacyPages).trim();
+	const rangeStart = Number(options.rangeStart ?? 0);
+	const rangeEnd = Number(options.rangeEnd ?? 0);
+	const hasRange = rangeStart !== 0 || rangeEnd !== 0;
+	const all = render && options.all === true;
+
+	// Older nodes defaulted to page 1 even when users chose a separate range.
+	const explicitPages = pages && (options.pages !== undefined || pages !== '1');
+	if ((all && hasRange) || (explicitPages && (all || hasRange))) {
+		throw new NodeOperationError(this.getNode(), 'Choose pages, a range, or All Pages', {
+			itemIndex: index,
+		});
+	}
+	if (all) return { all: true };
+	if (hasRange) {
+		if (
+			!Number.isInteger(rangeStart) ||
+			!Number.isInteger(rangeEnd) ||
+			rangeStart < 1 ||
+			rangeEnd < rangeStart
+		) {
+			throw new NodeOperationError(
+				this.getNode(),
+				'Enter a range with a start page and an equal or higher end page',
+				{ itemIndex: index },
+			);
+		}
+		return { rangeStart, rangeEnd };
+	}
+	return { pages: pages || '1' };
 }
 
 export async function executeFeature(
@@ -336,7 +406,10 @@ export async function executeFeature(
 	}
 	const id = this.getNodeParameter('recordId', i, '') as string;
 	const body = parseObject(this.getNodeParameter('featureBody', i, '{}'));
-	const qs = parseObject(this.getNodeParameter('featureQuery', i, '{}'));
+	const options = this.getNodeParameter('featureOptions', i, {}) as IDataObject;
+	const qs = parseObject(
+		options.featureQuery ?? (this.getNodeParameter('featureQuery', i, '') || '{}'),
+	);
 	const headers = requestHeaders.call(this, i);
 	let method: IHttpRequestMethods = 'GET';
 	let parts: string[];
@@ -360,7 +433,15 @@ export async function executeFeature(
 			qs.engine = this.getNodeParameter('conversionEngine', i) as string;
 		else if (operation === 'lookup') {
 			parts.push('lookup');
-			qs.key = this.getNodeParameter('idempotencyKey', i) as string;
+			qs.key = String(this.getNodeParameter('idempotencyKey', i, '')).trim();
+			if (!qs.key) {
+				throw new NodeOperationError(
+					this.getNode(),
+					'Enter the original conversion idempotency key',
+					{ itemIndex: i },
+				);
+			}
+			delete headers['Idempotency-Key'];
 		} else if (operation === 'capabilities') parts.push('capabilities');
 		else {
 			parts.push(id);
