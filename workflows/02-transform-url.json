@@ -16,11 +16,13 @@
 				"sourceMode": "url",
 				"imageUrl": "https://imazeo.com/examples/assets/field-notebook.png",
 				"mode": "EPHEMERAL",
-				"width": 400,
-				"height": 400,
-				"fit": "cover",
 				"format": "webp",
-				"quality": 80
+				"transformOptions": {
+					"width": 400,
+					"height": 400,
+					"fit": "cover",
+					"quality": 80
+				}
 			},
 			"id": "imazeo-transform-1",
 			"name": "Imazeo",

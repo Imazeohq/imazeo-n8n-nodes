@@ -59,6 +59,7 @@ export class ImazeoApi implements ICredentialType {
 		request: {
 			baseURL: '={{$credentials.baseUrl}}',
 			url: '/v1/api-key/context',
+			disableFollowRedirect: true,
 		},
 	};
 }

@@ -46,6 +46,10 @@ attach your credentials, and run it. Open the `data` binary output to download t
 
 Binary inputs and outputs use n8n binary properties. Multi-page PDF renders that return JSON with base64 pages are expanded into one item per page.
 
+- **Transform → Create** keeps the source, result mode and format visible. Set dimensions, fit and quality in **Additional Options**.
+- **Transform → Download** accepts **If-None-Match** in **Additional Options**. An unchanged result returns `notModified: true` without binary data.
+- **PDF → Render** and **Extract** default to page 1. In **Additional Options**, enter **Pages** such as `2,5`, or set both range ends. **Render** also supports **All Pages**. Use one selection method per request.
+
 ## Conversion workflow
 
 1. Use **Credit → Quote** with Request Body
@@ -59,7 +63,7 @@ Binary inputs and outputs use n8n binary properties. Multi-page PDF renders that
 4. **Download** returns binary property `data`. **Save** creates a private artifact.
 
 DOCX, XLSX and PPTX creation uses an input binary property. Quote with
-`docx.render`, `xlsx.render` or `pptx.render` and `units: 1`. Query Options
+`docx.render`, `xlsx.render` or `pptx.render` and `units: 1`. **Query Options** under **Additional Options**
 contains rendering fields such as `page`, `format` and `scale`, plus engine-specific
 options. Capabilities reports enabled engines and limits. Get Many returns at
 most 50 conversion jobs for the chosen engine. Lookup takes the original key.
@@ -89,7 +93,7 @@ Get Many on artifacts, outputs and dynamic links returns `data` and pagination
 Use `{"scope":"generated"}` in Query Options on **Output → Get Many** or
 **Output → Summary** to exclude uploaded originals.
 
-Synchronous media operations accept optional Idempotency Key and Quote ID fields.
+Synchronous media operations accept optional **Idempotency Key** and **Quote ID** fields under **Request Options**.
 Inspect `replayEnabled` on a quote before relying on durable replay. Processing
 Operation → Lookup takes `kind` and the original `key`; Result recovers retained
 binary or structured JSON output. No mutation is retried automatically. Requests
@@ -133,6 +137,10 @@ npm run dev
 
 Use the **Publish** workflow for a version tag. It has separate npm and JSR
 jobs, so a failed job can be rerun independently. n8n installs the node from npm.
+
+Before releasing, run `npm test`, `npm run build`, `npx @n8n/node-cli@latest lint`
+and `npx @n8n/scan-community-package .`. The local scan checks the package before
+publication. n8n checks npm provenance against the published release.
 
 ## License
 
