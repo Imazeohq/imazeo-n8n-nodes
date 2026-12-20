@@ -32,7 +32,8 @@ export class ImazeoApi implements ICredentialType {
 			type: 'string',
 			default: 'https://api.imazeo.com',
 			required: true,
-			description: 'API origin only (no /v1 suffix). Default production origin is https://api.imazeo.com.',
+			description:
+				'Use the trusted HTTPS origin https://api.imazeo.com without a path or version suffix.',
 			placeholder: 'e.g. https://api.imazeo.com',
 		},
 		{
@@ -42,7 +43,6 @@ export class ImazeoApi implements ICredentialType {
 			default: '',
 			description:
 				'Optional project UUID. Leave empty to resolve automatically via GET /v1/api-key/context.',
-			placeholder: 'e.g. 00000000-0000-4000-8000-000000000001',
 		},
 	];
 
@@ -57,7 +57,8 @@ export class ImazeoApi implements ICredentialType {
 
 	test: ICredentialTestRequest = {
 		request: {
-			baseURL: '={{$credentials.baseUrl}}',
+			baseURL:
+				'={{ $credentials.baseUrl.trim().toLowerCase().startsWith("https://") ? $credentials.baseUrl.trim().replace(/(\\/v1)?\\/*$/, "") : "" }}',
 			url: '/v1/api-key/context',
 			disableFollowRedirect: true,
 		},

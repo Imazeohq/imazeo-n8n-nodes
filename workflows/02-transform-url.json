@@ -40,6 +40,6 @@
 	"settings": { "executionOrder": "v1" },
 	"meta": {
 		"templateCredsSetupCompleted": false,
-		"description": "Resize a public image URL to WebP via POST /v1/projects/:id/transforms. Attach Imazeo API credentials after import."
+		"description": "Create a 400 by 400 WebP image from a public URL without saving a project derivative. Attach Imazeo API credentials after import."
 	}
 }

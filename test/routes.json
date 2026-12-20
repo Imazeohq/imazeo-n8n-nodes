@@ -1,0 +1,961 @@
+{
+	"ApiKeyContextController_context": {
+		"method": "GET",
+		"path": "/v1/api-key/context",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"ProcessingController_quote": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/credits/quote",
+		"query": [],
+		"body": [
+			"kind",
+			"units",
+			"remote"
+		],
+		"headers": []
+	},
+	"ProcessingController_result": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/operations/{id}/result",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"ProcessingController_status": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/operations/{id}",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"ProcessingController_lookup": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/operations/lookup",
+		"query": [],
+		"body": [
+			"kind",
+			"key"
+		],
+		"headers": []
+	},
+	"ImagesController_upload": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/images",
+		"query": [],
+		"body": [
+			"file"
+		],
+		"headers": [
+			"X-Upload-Length"
+		]
+	},
+	"ImagesController_list": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/images",
+		"query": [
+			"page",
+			"limit",
+			"q"
+		],
+		"body": [],
+		"headers": []
+	},
+	"ImagesController_get": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/images/{id}",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"ImagesController_remove": {
+		"method": "DELETE",
+		"path": "/v1/projects/{projectId}/images/{id}",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"ImagesController_content": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/images/{id}/content",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"CodesController_qr": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/qr",
+		"query": [],
+		"body": [
+			"transparent",
+			"design",
+			"content",
+			"format",
+			"size",
+			"margin",
+			"errorCorrection",
+			"foreground",
+			"background"
+		],
+		"headers": []
+	},
+	"CodesController_barcode": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/barcode",
+		"query": [],
+		"body": [
+			"transparent",
+			"design",
+			"type",
+			"content",
+			"format",
+			"scale",
+			"height",
+			"includeText",
+			"foreground",
+			"background"
+		],
+		"headers": []
+	},
+	"PdfController_pdfInfo": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/info",
+		"query": [],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfMetadataSource": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/metadata/source",
+		"query": [],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfMetadata": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/metadata",
+		"query": [
+			"preview"
+		],
+		"body": [
+			"file",
+			"title",
+			"author",
+			"subject",
+			"keywords"
+		],
+		"headers": []
+	},
+	"PdfController_pdfFormFieldsSource": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/form-fields/source",
+		"query": [],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfFormFields": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/form-fields",
+		"query": [
+			"preview"
+		],
+		"body": [
+			"file",
+			"values"
+		],
+		"headers": []
+	},
+	"PdfController_pdfRender": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/render",
+		"query": [
+			"pages",
+			"rangeStart",
+			"rangeEnd",
+			"all",
+			"format",
+			"scale",
+			"quality"
+		],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfText": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/text",
+		"query": [
+			"ranges"
+		],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfImages": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/images",
+		"query": [
+			"ranges"
+		],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfOcr": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/ocr",
+		"query": [
+			"preview",
+			"language",
+			"recognitionQuality",
+			"ranges"
+		],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfArchive": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/pdfa",
+		"query": [
+			"preview",
+			"part"
+		],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfMerge": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/merge",
+		"query": [],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfExtract": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/extract",
+		"query": [
+			"pages",
+			"rangeStart",
+			"rangeEnd"
+		],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfThumbnails": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/organize/thumbnails",
+		"query": [],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfOrganize": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/organize",
+		"query": [
+			"layout"
+		],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfCompress": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/compress",
+		"query": [
+			"level"
+		],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfFlatten": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/flatten",
+		"query": [
+			"preview",
+			"target"
+		],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfRepair": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/repair",
+		"query": [
+			"preview"
+		],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfWatermark": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/watermark",
+		"query": [
+			"preview",
+			"type",
+			"ranges",
+			"position",
+			"opacity",
+			"size",
+			"font",
+			"fontSize",
+			"color",
+			"rotation"
+		],
+		"body": [
+			"file",
+			"text",
+			"image"
+		],
+		"headers": []
+	},
+	"PdfController_pdfPageNumbers": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/page-numbers",
+		"query": [
+			"preview",
+			"font",
+			"fontSize",
+			"color",
+			"numberFormat",
+			"ranges",
+			"position",
+			"startNumber"
+		],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfSplit": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/split",
+		"query": [
+			"splitMode",
+			"ranges"
+		],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfProtect": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/protect",
+		"query": [],
+		"body": [
+			"file",
+			"password"
+		],
+		"headers": []
+	},
+	"PdfController_pdfUnlock": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/unlock",
+		"query": [],
+		"body": [
+			"file",
+			"password"
+		],
+		"headers": []
+	},
+	"PdfController_pdfRedactSource": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/redact/source",
+		"query": [
+			"page"
+		],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfRedact": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/redact",
+		"query": [
+			"preview"
+		],
+		"body": [
+			"file",
+			"boxes"
+		],
+		"headers": []
+	},
+	"ToolArtifactsController_save": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/artifacts",
+		"query": [],
+		"body": [
+			"file",
+			"kind",
+			"displayName",
+			"contentType",
+			"requestSnapshot",
+			"sourceImageId",
+			"password"
+		],
+		"headers": []
+	},
+	"ToolArtifactsController_list": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/tools/artifacts",
+		"query": [
+			"page",
+			"limit",
+			"q",
+			"kind"
+		],
+		"body": [],
+		"headers": []
+	},
+	"ToolArtifactsController_get": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/tools/artifacts/{id}",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"ToolArtifactsController_remove": {
+		"method": "DELETE",
+		"path": "/v1/projects/{projectId}/tools/artifacts/{id}",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"ToolArtifactsController_content": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/tools/artifacts/{id}/content",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"OutputsController_summary": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/outputs/summary",
+		"query": [
+			"scope"
+		],
+		"body": [],
+		"headers": []
+	},
+	"OutputsController_list": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/outputs",
+		"query": [
+			"page",
+			"limit",
+			"scope",
+			"q",
+			"type"
+		],
+		"body": [],
+		"headers": []
+	},
+	"ConversionsController_capabilities": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/conversions/capabilities",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"ConversionsController_lookup": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/conversions/lookup",
+		"query": [
+			"key"
+		],
+		"body": [],
+		"headers": []
+	},
+	"ConversionsController_list": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/conversions",
+		"query": [
+			"engine"
+		],
+		"body": [],
+		"headers": []
+	},
+	"ConversionsController_get": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/conversions/{id}",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"ConversionsController_create": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/conversions/docx",
+		"query": [
+			"page",
+			"scale",
+			"format",
+			"quality",
+			"fitSinglePage",
+			"honorWordPageBreaks",
+			"renderHeaders",
+			"renderFooters",
+			"renderFootnotes",
+			"renderEndnotes",
+			"repairBrokenRelationships",
+			"unwrapSdt",
+			"collapseMcAlternate",
+			"ignoreImageWrap",
+			"ignoreTableWrap",
+			"applyWordChrome",
+			"normalizeTheme",
+			"renderChanges"
+		],
+		"body": [
+			"file"
+		],
+		"headers": [
+			"X-Quote-ID",
+			"Idempotency-Key"
+		]
+	},
+	"ConversionsController_xlsx": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/conversions/xlsx",
+		"query": [
+			"page",
+			"scale",
+			"format",
+			"quality",
+			"engine",
+			"sheet",
+			"renderMode",
+			"range",
+			"showGridLines",
+			"paperSize"
+		],
+		"body": [
+			"file"
+		],
+		"headers": [
+			"X-Quote-ID",
+			"Idempotency-Key"
+		]
+	},
+	"ConversionsController_pptx": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/conversions/pptx",
+		"query": [
+			"page",
+			"scale",
+			"format",
+			"quality",
+			"engine"
+		],
+		"body": [
+			"file"
+		],
+		"headers": [
+			"X-Quote-ID",
+			"Idempotency-Key"
+		]
+	},
+	"ConversionsController_website": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/conversions/website",
+		"query": [
+			"page",
+			"scale",
+			"format",
+			"quality",
+			"engine",
+			"mode",
+			"width",
+			"height",
+			"selector",
+			"clipX",
+			"clipY",
+			"clipWidth",
+			"clipHeight",
+			"javascriptEnabled",
+			"blockTrackers",
+			"autoScroll",
+			"freezeAnimations",
+			"omitBackground",
+			"colorScheme",
+			"reducedMotion",
+			"waitUntil",
+			"waitMs"
+		],
+		"body": [
+			"url"
+		],
+		"headers": [
+			"X-Quote-ID",
+			"Idempotency-Key"
+		]
+	},
+	"ConversionsController_cancel": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/conversions/{id}/cancel",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"ConversionsController_save": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/conversions/{id}/save",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"ConversionsController_download": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/conversions/{id}/download",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"DynamicCodesController_capabilities": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/dynamic-codes/capabilities",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"DynamicCodesController_list": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/dynamic-codes",
+		"query": [
+			"page",
+			"limit",
+			"status",
+			"search"
+		],
+		"body": [],
+		"headers": []
+	},
+	"DynamicCodesController_create": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/dynamic-codes",
+		"query": [],
+		"body": [
+			"analyticsEnabled",
+			"name",
+			"destination"
+		],
+		"headers": [
+			"idempotency-key",
+			"Idempotency-Key"
+		]
+	},
+	"DynamicCodesController_detail": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/dynamic-codes/{id}",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"DynamicCodesController_edit": {
+		"method": "PATCH",
+		"path": "/v1/projects/{projectId}/dynamic-codes/{id}",
+		"query": [],
+		"body": [
+			"analyticsEnabled",
+			"qrOptions",
+			"expectedRevision",
+			"name",
+			"destination",
+			"status"
+		],
+		"headers": [
+			"idempotency-key",
+			"Idempotency-Key"
+		]
+	},
+	"DynamicCodesController_analytics": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/dynamic-codes/{id}/analytics",
+		"query": [
+			"days",
+			"device",
+			"browser",
+			"country",
+			"bot"
+		],
+		"body": [],
+		"headers": []
+	},
+	"DynamicCodesController_csv": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/dynamic-codes/{id}/analytics/export",
+		"query": [
+			"days",
+			"device",
+			"browser",
+			"country",
+			"bot"
+		],
+		"body": [],
+		"headers": []
+	},
+	"TransformsController_list": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/transforms",
+		"query": [
+			"page",
+			"limit"
+		],
+		"body": [],
+		"headers": []
+	},
+	"TransformsController_create": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/transforms",
+		"query": [],
+		"body": [
+			"imageId",
+			"url",
+			"mode",
+			"maxOutputBytes",
+			"transform"
+		],
+		"headers": []
+	},
+	"TransformsController_get": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/transforms/{id}",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"TransformsController_remove": {
+		"method": "DELETE",
+		"path": "/v1/projects/{projectId}/transforms/{id}",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"TransformsController_content": {
+		"method": "GET",
+		"path": "/v1/projects/{projectId}/transforms/{id}/content",
+		"query": [],
+		"body": [],
+		"headers": []
+	},
+	"PdfController_htmlToPdf": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/html-to-pdf",
+		"query": [],
+		"body": [
+			"capture",
+			"html",
+			"css",
+			"password",
+			"scale",
+			"cssMedia",
+			"paperSize",
+			"orientation",
+			"marginTop",
+			"marginRight",
+			"marginBottom",
+			"marginLeft",
+			"printBackground",
+			"preview"
+		],
+		"headers": []
+	},
+	"PdfController_websiteToPdf": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/website-to-pdf",
+		"query": [],
+		"body": [
+			"capture",
+			"password",
+			"scale",
+			"cssMedia",
+			"paperSize",
+			"orientation",
+			"marginTop",
+			"marginRight",
+			"marginBottom",
+			"marginLeft",
+			"printBackground",
+			"preview",
+			"url",
+			"device",
+			"colorScheme",
+			"javascriptEnabled"
+		],
+		"headers": []
+	},
+	"WebConversionController_htmlToImage": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/html/capture",
+		"query": [],
+		"body": [
+			"html",
+			"css",
+			"scale",
+			"format",
+			"quality",
+			"mode",
+			"width",
+			"height",
+			"selector",
+			"clipX",
+			"clipY",
+			"clipWidth",
+			"clipHeight",
+			"freezeAnimations",
+			"omitBackground",
+			"colorScheme",
+			"reducedMotion"
+		],
+		"headers": []
+	},
+	"WebConversionController_docxToPdf": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/docx-to-pdf",
+		"query": [
+			"page",
+			"scale",
+			"fitSinglePage",
+			"honorWordPageBreaks",
+			"renderHeaders",
+			"renderFooters",
+			"renderFootnotes",
+			"renderEndnotes",
+			"repairBrokenRelationships",
+			"unwrapSdt",
+			"collapseMcAlternate",
+			"ignoreImageWrap",
+			"ignoreTableWrap",
+			"applyWordChrome",
+			"normalizeTheme",
+			"renderChanges"
+		],
+		"body": [
+			"file",
+			"pdf"
+		],
+		"headers": []
+	},
+	"WebConversionController_xlsxToPdf": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/xlsx-to-pdf",
+		"query": [
+			"page",
+			"scale",
+			"engine",
+			"sheet",
+			"renderMode",
+			"range",
+			"showGridLines",
+			"paperSize"
+		],
+		"body": [
+			"file",
+			"pdf"
+		],
+		"headers": []
+	},
+	"WebConversionController_pptxToPdf": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/pptx-to-pdf",
+		"query": [
+			"page",
+			"scale",
+			"engine"
+		],
+		"body": [
+			"file",
+			"pdf"
+		],
+		"headers": []
+	},
+	"TransformsController_createPdf": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/transforms/pdf",
+		"query": [],
+		"body": [
+			"imageId",
+			"url",
+			"maxOutputBytes",
+			"transform",
+			"password",
+			"paperSize",
+			"orientation",
+			"marginTop",
+			"marginRight",
+			"marginBottom",
+			"marginLeft",
+			"preview"
+		],
+		"headers": []
+	},
+	"PdfController_pdfCropSource": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/crop/source",
+		"query": [
+			"page"
+		],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfCrop": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/crop",
+		"query": [
+			"preview",
+			"cropBox",
+			"ranges"
+		],
+		"body": [
+			"file"
+		],
+		"headers": []
+	},
+	"PdfController_pdfResize": {
+		"method": "POST",
+		"path": "/v1/projects/{projectId}/tools/pdf/resize",
+		"query": [
+			"preview",
+			"pageSize",
+			"orientation",
+			"scaling",
+			"widthMm",
+			"heightMm",
+			"ranges"
+		],
+		"body": [
+			"file"
+		],
+		"headers": []
+	}
+}

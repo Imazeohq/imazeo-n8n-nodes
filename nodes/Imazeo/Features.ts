@@ -11,10 +11,14 @@ import {
 	getBinaryBuffer,
 	imazeoApiRequest,
 	pickHeader,
+	validatePassword,
 	prepareBinaryItem,
 	projectPath,
 	readProjectContext,
 } from './GenericFunctions';
+
+import { mediaOperations } from './MediaProperties';
+import { allowedQueries, artifactKinds, creditKinds } from './Contract';
 
 const operations: Record<string, Array<[string, string, string]>> = {
 	conversion: [
@@ -56,12 +60,15 @@ const operations: Record<string, Array<[string, string, string]>> = {
 	],
 };
 
-const queryVisibility = {
-	show: {
-		resource: ['conversion', 'dynamicCode', 'artifact', 'output'],
-		operation: ['create', 'list', 'analytics', 'export', 'summary'],
+const queryPanels = [
+	{
+		show: {
+			resource: ['dynamicCode', 'artifact', 'output'],
+			operation: ['list', 'analytics', 'export', 'summary'],
+		},
 	},
-};
+	{ show: { resource: ['conversion'], operation: ['create'] } },
+];
 
 const requestVisibility = {
 	show: {
@@ -75,100 +82,22 @@ export function legacyParameter(name: string): INodeProperties {
 }
 
 export const featureProperties: INodeProperties[] = [
-	{
-		displayName: 'Operation',
-		name: 'operation',
-		type: 'options',
-		noDataExpression: true,
-		displayOptions: { show: { resource: ['project'] } },
-		options: [{ name: 'Get Context', value: 'context', action: 'Get API key context' }],
-		default: 'context',
-	},
-	{
-		displayName: 'Operation',
-		name: 'operation',
-		type: 'options',
-		noDataExpression: true,
-		displayOptions: { show: { resource: ['conversion'] } },
-		options: [
-			{ name: 'Cancel', value: 'cancel', action: 'Cancel a conversion' },
-			{ name: 'Capabilities', value: 'capabilities', action: 'Get conversion capabilities' },
-			{ name: 'Create', value: 'create', action: 'Create a conversion' },
-			{ name: 'Download', value: 'download', action: 'Download a conversion result' },
-			{ name: 'Get', value: 'get', action: 'Get a conversion' },
-			{ name: 'Get Many', value: 'list', action: 'List conversions' },
-			{ name: 'Lookup', value: 'lookup', action: 'Find a conversion by idempotency key' },
-			{ name: 'Save', value: 'save', action: 'Save a conversion result' },
-		],
-		default: 'cancel',
-	},
-	{
-		displayName: 'Operation',
-		name: 'operation',
-		type: 'options',
-		noDataExpression: true,
-		displayOptions: { show: { resource: ['dynamicCode'] } },
-		options: [
-			{ name: 'Analytics', value: 'analytics', action: 'Get QR scan analytics' },
-			{ name: 'Capabilities', value: 'capabilities', action: 'Get dynamic QR capabilities' },
-			{ name: 'Create', value: 'create', action: 'Create a dynamic QR link' },
-			{ name: 'Export Analytics', value: 'export', action: 'Export QR scans as CSV' },
-			{ name: 'Get', value: 'get', action: 'Get a dynamic QR link' },
-			{ name: 'Get Many', value: 'list', action: 'List dynamic QR links' },
-			{ name: 'Update', value: 'update', action: 'Update a dynamic QR link' },
-		],
-		default: 'analytics',
-	},
-	{
-		displayName: 'Operation',
-		name: 'operation',
-		type: 'options',
-		noDataExpression: true,
-		displayOptions: { show: { resource: ['artifact'] } },
-		options: [
-			{ name: 'Delete', value: 'delete', action: 'Delete a saved artifact' },
-			{ name: 'Download', value: 'download', action: 'Download a saved artifact' },
-			{ name: 'Get', value: 'get', action: 'Get a saved artifact' },
-			{ name: 'Get Many', value: 'list', action: 'List saved artifacts' },
-			{ name: 'Save', value: 'save', action: 'Save binary media as an artifact' },
-		],
-		default: 'delete',
-	},
-	{
-		displayName: 'Operation',
-		name: 'operation',
-		type: 'options',
-		noDataExpression: true,
-		displayOptions: { show: { resource: ['output'] } },
-		options: [
-			{ name: 'Get Many', value: 'list', action: 'List project outputs' },
-			{ name: 'Summary', value: 'summary', action: 'Get project output counts' },
-		],
-		default: 'list',
-	},
-	{
-		displayName: 'Operation',
-		name: 'operation',
-		type: 'options',
-		noDataExpression: true,
-		displayOptions: { show: { resource: ['credit'] } },
-		options: [{ name: 'Quote', value: 'quote', action: 'Get a processing credit quote' }],
-		default: 'quote',
-	},
-	{
-		displayName: 'Operation',
-		name: 'operation',
-		type: 'options',
-		noDataExpression: true,
-		displayOptions: { show: { resource: ['processing'] } },
-		options: [
-			{ name: 'Get', value: 'get', action: 'Get operation status' },
-			{ name: 'Lookup', value: 'lookup', action: 'Find an operation by idempotency key' },
-			{ name: 'Result', value: 'result', action: 'Recover an operation result' },
-		],
-		default: 'get',
-	},
-
+	...Object.entries(operations).map(([resource, items]): INodeProperties => {
+		const options = [
+			...items.map(([name, value, action]) => ({ name, value, action })),
+			...mediaOperations(resource),
+		].sort((a, b) => a.name.localeCompare(b.name));
+		const initial = items.some(([, value]) => value === 'list') ? 'list' : items[0][1];
+		return {
+			displayName: 'Operation',
+			name: 'operation',
+			type: 'options',
+			noDataExpression: true,
+			displayOptions: { show: { resource: [resource] } },
+			options,
+			default: initial,
+		};
+	}),
 	{
 		displayName: 'Record ID',
 		name: 'recordId',
@@ -249,11 +178,105 @@ export const featureProperties: INodeProperties[] = [
 		description: 'Binary property containing the media to save',
 	},
 	{
+		displayName: 'Processing Options',
+		name: 'processingFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: {
+			show: { resource: ['credit', 'processing'], operation: ['quote', 'lookup'] },
+		},
+		options: [
+			{
+				displayName: 'Idempotency Key',
+				name: 'key',
+				type: 'string',
+				default: '',
+				displayOptions: { show: { '/resource': ['processing'] } },
+				description: 'Original UUID v4 for this processing request',
+			},
+			{
+				displayName: 'Kind',
+				name: 'kind',
+				type: 'options',
+				options: creditKinds
+					.map((value) => ({ name: value, value }))
+					.sort((a, b) => a.name.localeCompare(b.name)),
+				default: 'image.transform',
+			},
+			{
+				displayName: 'Remote Image',
+				name: 'remote',
+				type: 'boolean',
+				default: false,
+				displayOptions: { show: { '/resource': ['credit'] } },
+				description: 'Whether the image input comes from a public URL',
+			},
+			{
+				displayName: 'Units',
+				name: 'units',
+				type: 'number',
+				default: 1,
+				displayOptions: { show: { '/resource': ['credit'] } },
+				typeOptions: { minValue: 1, maxValue: 10 },
+				description: 'Use 1 for a single operation or the page count for rendered PDF pages',
+			},
+		],
+	},
+	{
+		displayName: 'Artifact Fields',
+		name: 'artifactFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: { show: { resource: ['artifact'], operation: ['save'] } },
+		options: [
+			{
+				displayName: 'Content Type',
+				name: 'contentType',
+				type: 'string',
+				default: '',
+				description: 'Leave blank to use the incoming file MIME type',
+			},
+			{
+				displayName: 'Display Name',
+				name: 'displayName',
+				type: 'string',
+				default: '',
+				description: 'Name of the saved output. Defaults to the incoming filename.',
+			},
+			{
+				displayName: 'Kind',
+				name: 'kind',
+				type: 'options',
+				default: 'qr',
+				options: artifactKinds
+					.map((value) => ({ name: value, value }))
+					.sort((a, b) => a.name.localeCompare(b.name)),
+			},
+			{
+				displayName: 'PDF Password',
+				name: 'password',
+				type: 'string',
+				typeOptions: { password: true },
+				default: '',
+				description: 'Use a trusted expression for protected or encrypted generated PDFs',
+			},
+			{
+				displayName: 'Request Snapshot',
+				name: 'requestSnapshot',
+				type: 'json',
+				default: '{}',
+				description: 'Generation hints only. Exclude credentials, headers and passwords.',
+			},
+			{ displayName: 'Source Image ID', name: 'sourceImageId', type: 'string', default: '' },
+		],
+	},
+	{
 		displayName: 'Request Body',
 		name: 'featureBody',
 		type: 'json',
 		default: '{}',
-		required: true,
 		displayOptions: {
 			show: {
 				resource: ['dynamicCode', 'artifact', 'credit', 'processing'],
@@ -261,27 +284,29 @@ export const featureProperties: INodeProperties[] = [
 			},
 		},
 		description:
-			'API fields: name/destination for links; expectedRevision for edits; kind/units for quotes; kind/key for operation lookup; kind/displayName/contentType for artifacts',
+			'Use name and destination for dynamic links or expectedRevision for updates. For processing and artifact requests, fields selected above override JSON values.',
 	},
-	{
-		displayName: 'Additional Options',
-		name: 'featureOptions',
-		type: 'collection',
-		default: {},
-		placeholder: 'Add Option',
-		displayOptions: queryVisibility,
-		options: [
-			{
-				displayName: 'Query Options',
-				name: 'featureQuery',
-				type: 'json',
-				default: '{}',
-				description:
-					'Rendering options, pagination, output scope, or filters for the selected operation',
-			},
-		],
-	},
-	{ ...legacyParameter('featureQuery'), displayOptions: queryVisibility },
+	...queryPanels.flatMap((queryVisibility): INodeProperties[] => [
+		{
+			displayName: 'Additional Options',
+			name: 'featureOptions',
+			type: 'collection',
+			default: {},
+			placeholder: 'Add Option',
+			displayOptions: queryVisibility,
+			options: [
+				{
+					displayName: 'Query Options',
+					name: 'featureQuery',
+					type: 'json',
+					default: '{}',
+					description:
+						'Rendering options, pagination, output scope, or filters for the selected operation',
+				},
+			],
+		},
+		{ ...legacyParameter('featureQuery'), displayOptions: queryVisibility },
+	]),
 	{
 		displayName: 'Idempotency Key',
 		name: 'idempotencyKey',
@@ -333,7 +358,12 @@ export const featureProperties: INodeProperties[] = [
 ];
 
 export function parseObject(value: unknown): IDataObject {
-	const parsed: unknown = typeof value === 'string' ? JSON.parse(value) : value;
+	let parsed: unknown;
+	try {
+		parsed = typeof value === 'string' ? JSON.parse(value) : value;
+	} catch {
+		parsed = undefined;
+	}
 	if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
 		throw new Error('Expected a JSON object');
 	return parsed as IDataObject;
@@ -377,16 +407,29 @@ export function pdfPageQuery(
 			!Number.isInteger(rangeStart) ||
 			!Number.isInteger(rangeEnd) ||
 			rangeStart < 1 ||
-			rangeEnd < rangeStart
+			rangeEnd < rangeStart ||
+			rangeEnd > 100 ||
+			(render && rangeEnd - rangeStart >= 10)
 		) {
 			throw new NodeOperationError(
 				this.getNode(),
-				'Enter a range with a start page and an equal or higher end page',
+				'Enter an ascending page range from 1 to 100. Render up to 10 pages.',
 				{ itemIndex: index },
 			);
 		}
 		return { rangeStart, rangeEnd };
 	}
+	const numbers = (pages || '1').split(',');
+	if (
+		numbers.length > (render ? 10 : 100) ||
+		new Set(numbers).size !== numbers.length ||
+		numbers.some((n) => !/^[1-9]\d{0,2}$/.test(n) || Number(n) > 100)
+	)
+		throw new NodeOperationError(
+			this.getNode(),
+			'Enter unique, comma-separated pages between 1 and 100. Render up to 10 pages.',
+			{ itemIndex: index },
+		);
 	return { pages: pages || '1' };
 }
 
@@ -405,11 +448,42 @@ export async function executeFeature(
 		return [{ json: context, pairedItem: { item: i } }];
 	}
 	const id = this.getNodeParameter('recordId', i, '') as string;
-	const body = parseObject(this.getNodeParameter('featureBody', i, '{}'));
+	const body = { ...parseObject(this.getNodeParameter('featureBody', i, '{}')) };
+	if (resource === 'credit' || (resource === 'processing' && operation === 'lookup')) {
+		const fields = this.getNodeParameter('processingFields', i, {}) as IDataObject;
+		for (const name of resource === 'credit' ? ['kind', 'units', 'remote'] : ['kind', 'key']) {
+			if (fields[name] !== undefined) body[name] = fields[name];
+		}
+		if (!creditKinds.includes(String(body.kind)))
+			throw new NodeOperationError(this.getNode(), 'Choose a processing kind', { itemIndex: i });
+		if (resource === 'credit') {
+			body.units ??= 1;
+			if (
+				typeof body.units !== 'number' ||
+				!Number.isInteger(body.units) ||
+				body.units < 1 ||
+				body.units > (body.kind === 'pdf.render' ? 10 : 1)
+			)
+				throw new NodeOperationError(
+					this.getNode(),
+					'Use one unit, or 1 to 10 pages for PDF rendering',
+					{ itemIndex: i },
+				);
+			if (body.remote && body.kind !== 'image.transform' && body.kind !== 'image.to-pdf')
+				throw new NodeOperationError(
+					this.getNode(),
+					'Remote Image applies only to image transformations and image-to-PDF requests',
+					{ itemIndex: i },
+				);
+		} else if (!body.key)
+			throw new NodeOperationError(this.getNode(), 'Enter the original idempotency key', {
+				itemIndex: i,
+			});
+	}
 	const options = this.getNodeParameter('featureOptions', i, {}) as IDataObject;
-	const qs = parseObject(
-		options.featureQuery ?? (this.getNodeParameter('featureQuery', i, '') || '{}'),
-	);
+	const qs = {
+		...parseObject(options.featureQuery ?? (this.getNodeParameter('featureQuery', i, '') || '{}')),
+	};
 	const headers = requestHeaders.call(this, i);
 	let method: IHttpRequestMethods = 'GET';
 	let parts: string[];
@@ -426,6 +500,10 @@ export async function executeFeature(
 					'Conversion creation requires an idempotency key and quote ID',
 					{ itemIndex: i },
 				);
+			if (!['docx', 'xlsx', 'pptx', 'website'].includes(engine))
+				throw new NodeOperationError(this.getNode(), 'Select a supported conversion engine', {
+					itemIndex: i,
+				});
 			parts.push(engine);
 			if (engine === 'website') payload = { url: this.getNodeParameter('websiteUrl', i) as string };
 			else payload = await fileForm.call(this, i, headers);
@@ -474,11 +552,8 @@ export async function executeFeature(
 		parts = ['tools', 'artifacts'];
 		if (operation === 'save') {
 			method = 'POST';
-			const form = await fileForm.call(this, i, headers);
-			for (const [key, value] of Object.entries(body))
-				if (value !== undefined && value !== null)
-					form.append(key, key === 'requestSnapshot' ? JSON.stringify(value) : String(value));
-			payload = form;
+			const fields = this.getNodeParameter('artifactFields', i, {}) as IDataObject;
+			payload = await fileForm.call(this, i, headers, { ...body, ...fields });
 		} else if (operation !== 'list') {
 			parts.push(id);
 			if (operation === 'download') {
@@ -507,6 +582,22 @@ export async function executeFeature(
 			}
 		}
 	}
+	const route =
+		method +
+		' ' +
+		parts.map((part, index) => (index === 1 && part === id ? '{id}' : part)).join('/');
+	const allowed = allowedQueries[route] ?? [];
+	if (
+		Object.entries(qs).some(
+			([key, value]) =>
+				!allowed.includes(key) || !['string', 'number', 'boolean'].includes(typeof value),
+		)
+	)
+		throw new NodeOperationError(
+			this.getNode(),
+			'Use only the supported query fields for this operation. Keep private values in the request body.',
+			{ itemIndex: i },
+		);
 	if (payload && !(payload instanceof FormData)) headers['Content-Type'] = 'application/json';
 	const response = await imazeoApiRequest.call(
 		this,
@@ -543,6 +634,7 @@ async function fileForm(
 	this: IExecuteFunctions,
 	i: number,
 	headers: IDataObject,
+	artifact?: IDataObject,
 ): Promise<FormData> {
 	const file = await getBinaryBuffer.call(
 		this,
@@ -550,11 +642,41 @@ async function fileForm(
 		this.getNodeParameter('featureBinaryProperty', i, 'data') as string,
 	);
 	const form = new FormData();
-	form.append(
-		'file',
-		new Blob([new Uint8Array(file.buffer)], { type: file.mimeType }),
-		file.fileName,
-	);
+	let mimeType = file.mimeType;
+	if (artifact) {
+		const kind = String(artifact.kind ?? '');
+		if (!artifactKinds.includes(kind))
+			throw new NodeOperationError(this.getNode(), 'Choose a supported artifact kind', {
+				itemIndex: i,
+			});
+		if (kind === 'pdf_protect' || artifact.password) {
+			if (
+				![
+					'pdf_protect',
+					'pdf_html',
+					'pdf_website',
+					'pdf_image',
+					'pdf_docx',
+					'pdf_xlsx',
+					'pdf_pptx',
+				].includes(kind)
+			)
+				throw new NodeOperationError(
+					this.getNode(),
+					'Only protected or generated PDFs accept a password',
+					{ itemIndex: i },
+				);
+			form.append('password', validatePassword(artifact.password));
+		}
+		mimeType = String(artifact.contentType || file.mimeType);
+		form.append('kind', kind);
+		form.append('displayName', String(artifact.displayName || file.fileName));
+		form.append('contentType', mimeType);
+		if (artifact.sourceImageId) form.append('sourceImageId', String(artifact.sourceImageId));
+		if (artifact.requestSnapshot !== undefined)
+			form.append('requestSnapshot', JSON.stringify(parseObject(artifact.requestSnapshot)));
+	}
+	form.append('file', new Blob([new Uint8Array(file.buffer)], { type: mimeType }), file.fileName);
 	headers['X-Upload-Length'] = file.buffer.length;
 	return form;
 }

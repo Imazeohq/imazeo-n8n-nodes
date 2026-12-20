@@ -1,0 +1,78 @@
+{
+	"name": "Imazeo — Create a Printable Workflow Checklist",
+	"nodes": [
+		{
+			"parameters": {},
+			"id": "93102e36-9ee6-4874-a22f-938b2cffebe7",
+			"name": "When clicking ‘Execute workflow’",
+			"type": "n8n-nodes-base.manualTrigger",
+			"typeVersion": 1,
+			"position": [0, 0]
+		},
+		{
+			"name": "Quote PDF",
+			"parameters": {
+				"resource": "credit",
+				"operation": "quote",
+				"processingFields": {
+					"kind": "pdf.html-to-pdf",
+					"units": 1
+				}
+			},
+			"id": "5bc539e1-12fc-492e-b773-1d0dbb2d1a41",
+			"position": [280, 0],
+			"type": "@imazeo/n8n-nodes-imazeo.imazeo",
+			"typeVersion": 1
+		},
+		{
+			"name": "Create checklist",
+			"parameters": {
+				"resource": "createPdf",
+				"operation": "htmlToPdf",
+				"docHtml": "<main><header>IMAZEO &nbsp; / &nbsp; WORKFLOW REVIEW</header><h1>Before you activate</h1><p>Check each item before turning on an automated media workflow.</p><ol><li>Confirm the project and credit cost.</li><li>Check input file names and binary fields.</li><li>Run once with non-sensitive data.</li><li>Inspect the output format and dimensions.</li><li>Set a limit on polling and handle errors.</li><li>Review access to saved execution data.</li></ol></main>",
+				"documentOptions": {
+					"css": "main{font:16px sans-serif;color:#182231;padding:32px}header{font-size:12px;letter-spacing:2px;color:#126251}h1{font-size:36px;margin-bottom:8px}p{color:#495966}ol{margin-top:42px;padding:0;list-style:none}li{padding:18px 0;border-top:1px solid #ccd5de}li:before{content:\"\";display:inline-block;width:14px;height:14px;border:1px solid #495966;margin-right:15px}",
+					"paperSize": "A4",
+					"preview": true,
+					"quoteId": "={{ $json.data.id }}"
+				}
+			},
+			"id": "be89d367-fb6b-4ec4-a35d-66a36db10f20",
+			"position": [560, 0],
+			"type": "@imazeo/n8n-nodes-imazeo.imazeo",
+			"typeVersion": 1
+		}
+	],
+	"connections": {
+		"When clicking ‘Execute workflow’": {
+			"main": [
+				[
+					{
+						"node": "Quote PDF",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Quote PDF": {
+			"main": [
+				[
+					{
+						"node": "Create checklist",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"active": false,
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"meta": {
+		"templateCredsSetupCompleted": false,
+		"description": "Quote one HTML-to-PDF request, then create a printable checklist and request a PNG preview. Running this workflow uses project credits."
+	}
+}

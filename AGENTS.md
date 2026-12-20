@@ -1,19 +1,9 @@
-# @imazeo/n8n-nodes-imazeo — agent notes
+# Imazeo n8n node
 
-Independent public n8n community node for the Imazeo API-key surface.
+This package is an independent n8n community integration for the Imazeo v1 project-key API. Use the reviewed OpenAPI document and controller behavior for technical changes. Keep the package usable without a sibling checkout or SDK runtime dependency.
 
-- GitHub: `https://github.com/Imazeohq/imazeo-n8n-nodes`
-- npm: `@imazeo/n8n-nodes-imazeo`
-- Contract: published API `v1` (same public surface as `@imazeo/sdk`)
-- Auth: `X-API-Key` only; no runtime dependency on `@imazeo/sdk`
-- Icons: official Imazeo mark PNGs in `nodes/Imazeo/` and `credentials/`
-- Do not invent endpoints outside the published public API
-- Do not publish without maintainer approval — use GitHub Actions Publish
-
-```bash
-npm install
-npm run lint
-npm test
-npm run build
-npm run dev
-```
+- Keep the node name `imazeo`, credential name `imazeoApi` and existing saved workflow keys compatible. Test changes after normalization by `NodeHelpers.getNodeParameters`.
+- Use authenticated n8n HTTP helpers, HTTPS and disabled redirects. Keep fields containing credentials or private inputs out of query strings and logs.
+- Update the contract generator, operation registry, request and result handling together. Regenerate `Contract.ts` and `test/routes.json` through [the contributor workflow](CONTRIBUTING.md).
+- Keep the light and dark icons in the node and credential directories. Include inactive, credential-free examples and describe their project effects.
+- Run type checking, lint, tests, build and packaging checks. Publishing requires separate authorization through the Publish workflow.

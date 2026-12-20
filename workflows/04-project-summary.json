@@ -1,0 +1,70 @@
+{
+	"name": "Imazeo — Check Project and Count Outputs",
+	"nodes": [
+		{
+			"parameters": {},
+			"id": "831e5b7c-d05b-4384-ab24-1b1b988c5696",
+			"name": "When clicking ‘Execute workflow’",
+			"type": "n8n-nodes-base.manualTrigger",
+			"typeVersion": 1,
+			"position": [0, 0]
+		},
+		{
+			"name": "Check project",
+			"parameters": {
+				"resource": "project",
+				"operation": "context"
+			},
+			"id": "1e938966-4b03-40b0-b8e9-b58d0a131d8e",
+			"position": [280, 0],
+			"type": "@imazeo/n8n-nodes-imazeo.imazeo",
+			"typeVersion": 1
+		},
+		{
+			"name": "Count generated outputs",
+			"parameters": {
+				"resource": "output",
+				"operation": "summary",
+				"featureOptions": {
+					"featureQuery": "{\"scope\":\"generated\"}"
+				}
+			},
+			"id": "af0a4d02-b48c-4283-b939-a635daea4b73",
+			"position": [560, 0],
+			"type": "@imazeo/n8n-nodes-imazeo.imazeo",
+			"typeVersion": 1
+		}
+	],
+	"connections": {
+		"When clicking ‘Execute workflow’": {
+			"main": [
+				[
+					{
+						"node": "Check project",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Check project": {
+			"main": [
+				[
+					{
+						"node": "Count generated outputs",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"active": false,
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"meta": {
+		"templateCredsSetupCompleted": false,
+		"description": "Read the connected project and count generated outputs without submitting a processing request."
+	}
+}
