@@ -28,7 +28,13 @@ on:
       - '[0-9]+.[0-9]+.[0-9]+*'
 
 jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   publish:
+    needs: check
     name: Publish to npm
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -63,6 +69,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   publish-jsr:
+    needs: check
     name: Publish to JSR
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -74,6 +74,6 @@
 	"settings": { "executionOrder": "v1" },
 	"meta": {
 		"templateCredsSetupCompleted": false,
-		"description": "Upload a binary image, then encode the returned image ID as a Code 128 barcode. Attach Imazeo API credentials after import."
+		"description": "Download the sample image, store the original in your project and encode its ID as a Code 128 barcode. Select Imazeo API credentials on both Imazeo steps before running."
 	}
 }

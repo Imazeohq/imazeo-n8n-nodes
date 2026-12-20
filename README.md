@@ -1,147 +1,104 @@
-# @imazeo/n8n-nodes-imazeo
+# Imazeo for n8n
 
-Use the Imazeo community node in n8n to transform images, process PDFs, render
-Office documents and public websites, generate QR codes and barcodes, and work
-with project outputs. Operations use Imazeo API v1 and your project's plan and credits.
+[![Verified by n8n](https://img.shields.io/badge/n8n-verified-EA4B71)](https://n8n.io/integrations/imazeo/)
+[![npm version](https://img.shields.io/npm/v/@imazeo/n8n-nodes-imazeo)](https://www.npmjs.com/package/@imazeo/n8n-nodes-imazeo)
+[![JSR version](https://img.shields.io/jsr/v/@imazeo/n8n-nodes-imazeo)](https://jsr.io/@imazeo/n8n-nodes-imazeo)
+[![CI](https://github.com/Imazeohq/imazeo-n8n-nodes/actions/workflows/ci.yml/badge.svg)](https://github.com/Imazeohq/imazeo-n8n-nodes/actions/workflows/ci.yml)
+[![License](https://img.shields.io/npm/l/@imazeo/n8n-nodes-imazeo)](LICENSE.md)
 
-## Install
+Build n8n workflows for image transforms, PDFs, website captures, Office documents, QR codes and project files. The node uses a project API key and n8n's native binary fields.
 
-1. In n8n: **Settings → Community Nodes → Install**
-2. Enter `@imazeo/n8n-nodes-imazeo`
-3. Restart n8n if prompted
+[n8n integration guide](https://imazeo.com/docs/sdks/#n8n) · [Find Imazeo on n8n](https://n8n.io/integrations/imazeo/) · [API documentation](https://imazeo.com/docs/) · [Workflow examples](workflows/)
 
-Requires a self-hosted n8n instance with community nodes enabled. Store the
-project key in n8n credentials so you can share workflows without the key.
+## Connect your first workflow
 
-## Credentials
+1. Open the node picker and search for **Imazeo**. If needed, ask an instance owner or admin to install the [verified community node](https://docs.n8n.io/integrations/community-nodes/installation-and-management/install-verified-community-nodes/). On self-hosted instances that allow [installation by package name](https://docs.n8n.io/integrations/community-nodes/installation/gui-install/), enter `@imazeo/n8n-nodes-imazeo`. n8n installs the npm package.
+2. Create **Imazeo API** credentials. Copy a project key from the [customer portal](https://app.imazeo.com/). Leave **API Origin** at `https://api.imazeo.com` and **Project ID** empty to resolve the project from the key. A configured project ID must match the key.
+3. Run **Project → Get Context**. Check `data.projectId` before sending files. This reads the authenticated context without processing media.
+4. Import the [QR example](workflows/01-qr-code.json), select your credential on the Imazeo node and execute the workflow. Open **Binary → data** for the PNG.
 
-Create **Imazeo API** credentials in n8n:
+## Choose an operation
 
-| Field          | Notes                                                                                                                                   |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **API Key**    | Project API key from the [Imazeo customer portal](https://app.imazeo.com/). |
-| **API Origin** | Defaults to `https://api.imazeo.com`. Enter the origin only. |
-| **Project ID** | Optional. Leave it blank to use the project associated with the key. |
+For controls and examples that match your installed node, use the repository tag for that version.
 
-To verify your credentials without processing a file, run **Project → Get Context**.
-To create your first file, import the [QR workflow](workflows/01-qr-code.json),
-attach your credentials, and run it. Open the `data` binary output to download the PNG.
+| Resource | Use it for |
+| --- | --- |
+| **Image** | Upload an original from a binary field, list, inspect, download or delete it. Upload returns `_id` on the output item. |
+| **Transform** | Resize, crop, trim, pad, optimize or convert an owned image or a public URL. Browse and download stored transformations. |
+| **Create PDF** | Turn DOCX, XLSX, PPTX, HTML, a public website or an image into a PDF. Choose paper size, orientation, margins and an optional preview. |
+| **PDF** | Read document info, render pages, extract pages, text or images, organize, merge, split, compress, flatten, repair, run OCR or convert to PDF/A. |
+| **PDF Source** | Inspect metadata, form fields, thumbnails or a page image before editing. |
+| **PDF Edit** | Change metadata, fill forms, crop or resize pages, number or watermark pages, redact content, protect or unlock a PDF. |
+| **Conversion** | Render HTML directly to an image. For Office and website images, check capabilities, create a job, look it up, poll, cancel, save or download it. |
+| **QR Code** and **Barcode** | Generate PNG or SVG. Barcode supports Code 128, Code 39, EAN-13, EAN-8, UPC-A and ITF-14. |
+| **Dynamic QR** | Create and update redirect links, query capabilities, read analytics or export CSV. |
+| **Saved Artifact** | Save a binary result to the project, list, inspect, download or delete it. |
+| **Output** | Browse project media or get output counts. Set Query Options to `{"scope":"generated"}` to exclude originals. |
+| **Credit** and **Processing Operation** | Quote a request, find it by its original key, get status or recover a retained result. |
+| **Project** | Read the project and key IDs associated with the credential. |
 
-## Resources and operations
+## Importable examples
 
-| Resource                 | Operations                                                                                   |
-| ------------------------ | -------------------------------------------------------------------------------------------- |
-| **Image**                | Upload, Get, Get Many, Download, Delete                                                      |
-| **Transform**            | Create (owned image ID or public URL), Get, Get Many, Download, Delete                       |
-| **QR Code**              | Generate (PNG or SVG)                                                                        |
-| **Barcode**              | Generate (`code128`, `code39`, `ean13`, `ean8`, `upca`, `itf14`)                             |
-| **PDF**                  | Info, Render, Merge, Extract                                                                 |
-| **Conversion**           | Capabilities, Create (DOCX/XLSX/PPTX/website), Get, Get Many, Lookup, Cancel, Download, Save |
-| **Dynamic QR**           | Capabilities, Create, Get, Get Many, Update, Analytics, Export Analytics                     |
-| **Saved Artifact**       | Save, Get, Get Many, Download, Delete                                                        |
-| **Output**               | Get Many, Summary                                                                            |
-| **Credit**               | Quote                                                                                        |
-| **Processing Operation** | Get, Lookup, Result                                                                          |
-| **Project**              | Get Context                                                                                  |
+Each example starts manually and contains no credentials. Select **Imazeo API** on every Imazeo step. Processing uses your project's credits and available features.
 
-Binary inputs and outputs use n8n binary properties. Multi-page PDF renders that return JSON with base64 pages are expanded into one item per page.
+| Workflow | Result | Project impact |
+| --- | --- | --- |
+| [Check project and count outputs](workflows/04-project-summary.json) | Generated output summary | Read only |
+| [Generate a QR code](workflows/01-qr-code.json) | PNG in `data` | QR generation |
+| [Resize a public image](workflows/02-transform-url.json) | 400 × 400 WebP | Remote fetch and ephemeral transform |
+| [Upload an image and barcode its ID](workflows/03-upload-and-barcode.json) | Code 128 barcode | Stores the original and generates a barcode |
+| [Create a printable checklist](workflows/05-html-to-pdf.json) | PDF and an optional PNG preview | Quotes and processes HTML in the same run |
+| [Save a QR code](workflows/06-qr-to-artifact.json) | Artifact record in `data` | Generates a QR code and saves its PNG to the project |
 
-- **Transform → Create** keeps the source, result mode and format visible. Set dimensions, fit and quality in **Additional Options**.
-- **Transform → Download** accepts **If-None-Match** in **Additional Options**. An unchanged result returns `notModified: true` without binary data.
-- **PDF → Render** and **Extract** default to page 1. In **Additional Options**, enter **Pages** such as `2,5`, or set both range ends. **Render** also supports **All Pages**. Use one selection method per request.
+## Files and item linking
 
-## Conversion workflow
+Use the name of the incoming binary field, usually `data`. Multiple source PDFs or an image watermark must be separate binary fields **on one input item**. The node processes separate input items independently. Each returned item points back to its input.
 
-1. Use **Credit → Quote** with Request Body
-   `{"kind":"website.capture","units":1}`.
-2. Use **Conversion → Create**, choose **Website**, and enter a public HTTP(S)
-   URL. Set Quote ID from the preceding item's `data.id` and supply a UUID v4
-   Idempotency Key. Keep the key for recovery of that request.
-3. Create returns the job in `data`. Use an n8n Wait node between bounded
-   **Conversion → Get** checks. Stop on `failed` or `cancelled`; download or
-   save only after `data.status` is `completed`.
-4. **Download** returns binary property `data`. **Save** creates a private artifact.
+- **PDF → Render** returns one item per page. Choose page numbers such as `2,5`, both range ends, or **All Pages** for up to the first ten pages. **Extract** returns one PDF containing the selection. Both default to page one.
+- **Split** returns a PDF per part with `start` and `end`. **Extract Images** returns a PNG per embedded image, even when several come from the same page. **Extract Text** returns a UTF-8 text file.
+- **Get Thumbnails** preserves page order. An unavailable thumbnail has `available: false` and no binary file. **Crop Preview** and **Redaction Preview** return a PNG and page information. Keep the original PDF on another branch for editing.
+- With **Include Page Preview**, the PDF uses the chosen output field and the PNG uses `preview` when available. Check `pageCount` and, where supplied, `previewPageNumber`.
+- **Transform → Download** accepts an ETag in **If-None-Match**. An unchanged file returns `notModified: true` without binary data.
 
-DOCX, XLSX and PPTX creation uses an input binary property. Quote with
-`docx.render`, `xlsx.render` or `pptx.render` and `units: 1`. **Query Options** under **Additional Options**
-contains rendering fields such as `page`, `format` and `scale`, plus engine-specific
-options. Capabilities reports enabled engines and limits. Get Many returns at
-most 50 conversion jobs for the chosen engine. Lookup takes the original key.
+## Build a document workflow
 
-## Dynamic QR and saved outputs
+**Organize pages.** Put two PDFs in `cover` and `report`. Set **Input Binary Fields** to `cover,report` and **Page Layout** to `1:0,2/1:90,2/2:0`. This keeps the cover, rotates the report's first page clockwise and adds its second page unchanged. Use up to ten sources and 100 output entries.
 
-Dynamic QR creation takes `name`, `destination` and optional `analyticsEnabled`
-in Request Body. Updates require `expectedRevision` and an idempotency key; they
-can change the destination, analytics preference, QR options or status
-(`active`, `paused`, `deleted`). Generate a QR using the returned `redirectUrl`
-as content. Analytics and CSV export accept `days`, `device`, `browser`,
-`country` and `bot` in Query Options. Counts cover retained scans. Keep scan
-details and exports private.
+**Fill a form.** Read **PDF Source → Get Form Fields**, then use the editable names and supported choices from `data.fields`. **PDF Edit → Fill Form** accepts a JSON array of changes. An unchecked checkbox uses boolean `false`. Omit unchanged fields. For metadata, adding an empty field clears its value.
 
-QR and barcode generation support Transparent Background and a Design object.
-Design fields include `schemaVersion: 1`, `templateVersion: 1` and `template`;
-QR allows `classic`, `rounded`, `dots`, `label`, while barcode allows `classic`
-and `label`. QR logos reference an owned project image using `logoImageId`.
+**Crop or redact.** Coordinates run from 0 to 1000 across the displayed page, measured from the top left. A crop box of `50,100,950,900` keeps the middle 90% of the width and 80% of the height. Cropping changes visibility. Use **Redact** to remove content. This selection covers the top tenth of page one.
 
-Saved Artifact → Save takes binary media and Request Body fields `kind`,
-`displayName`, `contentType`, and optional `requestSnapshot`/`sourceImageId`.
-Kinds are `qr`, `barcode`, `pdf_render`, `pdf_merge`, `pdf_extract` and
-`image_transform`. Save completed document/website jobs through Conversion → Save.
-Get Many on artifacts, outputs and dynamic links returns `data` and pagination
-`meta`. Set `page` and `limit` to select a page. Filter artifacts with `q` and
-`kind`, outputs with `q` and `type`, and links with `search` and `status`.
-Use `{"scope":"generated"}` in Query Options on **Output → Get Many** or
-**Output → Summary** to exclude uploaded originals.
+~~~json
+[{"page":1,"left":0,"top":0,"right":1000,"bottom":100}]
+~~~
 
-Synchronous media operations accept optional **Idempotency Key** and **Quote ID** fields under **Request Options**.
-Inspect `replayEnabled` on a quote before relying on durable replay. Processing
-Operation → Lookup takes `kind` and the original `key`; Result recovers retained
-binary or structured JSON output. No mutation is retried automatically. Requests
-refuse redirects so project credentials stay on the configured origin.
+**Create a PDF from Office files.** Use the document binary field. Choose source options such as a worksheet or slide number, then set PDF output options separately. For an image of a document page, use the conversion job flow below.
 
-## Sample workflows
+## Quotes, jobs and recovery
 
-Importable examples in [`workflows/`](./workflows/):
+**Credit → Quote** accepts **Processing Options** or a JSON **Request Body** such as `{"kind":"website.capture","units":1}`. Explicit fields override the corresponding JSON values. Use one unit per request except for `pdf.render`, which uses the page count. Enable **Remote Image** for public URL sources of `image.transform` and `image.to-pdf`.
 
-1. [`01-qr-code.json`](./workflows/01-qr-code.json) — generate a PNG QR code
-2. [`02-transform-url.json`](./workflows/02-transform-url.json) — transform a public image URL to WebP
-3. [`03-upload-and-barcode.json`](./workflows/03-upload-and-barcode.json) — upload an image, then barcode the image ID
+| Task | Quote kind |
+| --- | --- |
+| Office document to image | `docx.render`, `xlsx.render`, `pptx.render` |
+| Office document to PDF | `docx.to-pdf`, `xlsx.to-pdf`, `pptx.to-pdf` |
+| HTML or website to image | `html.capture`, `website.capture` |
+| HTML or website to PDF | `pdf.html-to-pdf`, `pdf.website-to-pdf` |
 
-After import, attach your **Imazeo API** credentials on each Imazeo node.
+1. For asynchronous **Conversion → Create**, choose the engine and provide a matching, unexpired **Quote ID** and a UUID v4 **Idempotency Key**. Keep the key for lookup. A quote returns `data.id`. Preserve or rejoin the source binary when the preceding step returns only JSON.
+2. Use **Conversion → Get** with the returned job ID. Wait between checks and bound the number of attempts. Stop on `failed` or `cancelled`. Once `data.status` is `completed`, use **Download** for binary output or **Save** for a private artifact.
+3. If submission was interrupted, use **Conversion → Lookup** with the original key. For synchronous requests with an idempotency key, use **Processing Operation → Lookup** with the kind and key. Check `replayEnabled` on the quote and `hasResult` on the operation before relying on recovery.
 
-## Errors and rate limits
+Synchronous processing accepts optional idempotency and quote IDs under **Request Options** or **Additional Options**. PDF source inspection sends a file immediately. A quote step alone does not pause a workflow for approval. Insert an approval or cost condition before processing when needed.
 
-API failures surface in n8n with the Imazeo error message when available, plus
-hints for common cases (`401`, `403`, `429`). For a rate limit, use the delay in
-`Retry-After` when present. For a processing request with an uncertain outcome,
-check the operation or conversion by its original key before you submit again.
+## Project records and privacy
 
-## Documentation
+**Saved Artifact → Save** accepts one binary field and an artifact kind. Display name and content type default to the input filename and MIME type. A saved password-protected PDF requires its password for validation. Keep credentials and passwords out of **Request Snapshot**. Use **Conversion → Save** for completed asynchronous jobs.
 
-- [Imazeo API documentation](https://imazeo.com/docs/)
-- [Project API keys](https://imazeo.com/docs/authentication/)
-- [n8n community node installation](https://docs.n8n.io/integrations/community-nodes/installation/)
-- [npm package](https://www.npmjs.com/package/@imazeo/n8n-nodes-imazeo)
+**Dynamic QR → Create** takes `name`, `destination` and an optional `analyticsEnabled` flag. Use `data.redirectUrl` as QR content. Updates require the current `expectedRevision` and a new idempotency key. Scan analytics and CSV export support `days`, `device`, `browser`, `country` and `bot` filters.
 
-## Development
+Processing transfers selected files, content and options to Imazeo. Use trusted expressions for document passwords. Masked fields can still be stored in workflow exports. Review execution retention before handling private files or scan data.
 
-```bash
-npm install
-npm run build
-npm run lint
-npm test
-npm run dev
-```
+For a `401`, check the credential. For a `403`, check the project and plan. For a `429`, respect `Retry-After` when provided. The node refuses redirects and does not retry mutations automatically. Review n8n's retry settings before enabling automation.
 
-## Releases
-
-Use the **Publish** workflow for a version tag. It has separate npm and JSR
-jobs, so a failed job can be rerun independently. n8n installs the node from npm.
-
-Before releasing, run `npm test`, `npm run build`, `npx @n8n/node-cli@latest lint`
-and `npx @n8n/scan-community-package .`. The local scan checks the package before
-publication. n8n checks npm provenance against the published release.
-
-## License
-
-[MIT](./LICENSE.md)
+[Authentication](https://imazeo.com/docs/authentication/) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE.md)

@@ -25,8 +25,8 @@ export function normalizeBaseUrl(raw: string): string {
 	if (!parsed) {
 		throw new Error('Invalid API origin');
 	}
-	if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-		throw new Error('API origin must use http or https');
+	if (parsed.protocol !== 'https:') {
+		throw new Error('API origin must use HTTPS');
 	}
 	if (parsed.username || parsed.password) {
 		throw new Error('API origin must not include credentials');
@@ -64,9 +64,21 @@ export function extensionForContentType(contentType: string): string {
 		'image/svg+xml': 'svg',
 		'application/pdf': 'pdf',
 		'text/csv': 'csv',
+		'text/plain': 'txt',
 		'application/octet-stream': 'bin',
 	};
 	return map[type] ?? 'bin';
+}
+
+export function validatePassword(value: unknown) {
+	if (
+		typeof value !== 'string' ||
+		!value.trim() ||
+		Buffer.byteLength(value) > 127 ||
+		[...value].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)
+	)
+		throw new Error('Use a PDF password of up to 127 UTF-8 bytes without control characters');
+	return value;
 }
 
 export function pickHeader(headers: IDataObject | undefined, name: string): string | undefined {
