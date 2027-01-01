@@ -31,7 +31,7 @@
 				"operation": "htmlToPdf",
 				"docHtml": "<main><header>IMAZEO &nbsp; / &nbsp; WORKFLOW REVIEW</header><h1>Before you activate</h1><p>Check each item before turning on an automated media workflow.</p><ol><li>Confirm the project and credit cost.</li><li>Check input file names and binary fields.</li><li>Run once with non-sensitive data.</li><li>Inspect the output format and dimensions.</li><li>Set a limit on polling and handle errors.</li><li>Review access to saved execution data.</li></ol></main>",
 				"documentOptions": {
-					"css": "main{font:16px sans-serif;color:#182231;padding:32px}header{font-size:12px;letter-spacing:2px;color:#126251}h1{font-size:36px;margin-bottom:8px}p{color:#495966}ol{margin-top:42px;padding:0;list-style:none}li{padding:18px 0;border-top:1px solid #ccd5de}li:before{content:\"\";display:inline-block;width:14px;height:14px;border:1px solid #495966;margin-right:15px}",
+					"css": "main{font:16px sans-serif;color:#182231;padding:32px}header{font-size:12px;letter-spacing:2px;color:#214df1}h1{font-size:36px;margin-bottom:8px}p{color:#495966}ol{margin-top:42px;padding:0;list-style:none}li{padding:18px 0;border-top:1px solid #ccd5de}li:before{content:\"\";display:inline-block;width:14px;height:14px;border:1px solid #495966;margin-right:15px}",
 					"paperSize": "A4",
 					"preview": true,
 					"quoteId": "={{ $json.data.id }}"
